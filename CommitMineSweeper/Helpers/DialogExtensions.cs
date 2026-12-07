@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using CommitMineSweeper.Models;
 using CommitMineSweeper.ViewModels;
 using CommitMineSweeper.Views;
 
@@ -9,7 +10,7 @@ namespace CommitMineSweeper.Helpers
 {
     public static class DialogExtensions
     {
-        public static async Task<ReviewingResult> ShowReviewingAsync(this ViewModelBase viewModel, Func<IProgress<string>, Task> asyncWork)
+        internal static async Task<ReviewingResult> ShowReviewingAsync(this ViewModelBase viewModel, Func<IProgress<ReviewProgressUpdate>, Task> asyncWork)
         {
             if (asyncWork == null)
                 throw new ArgumentNullException(nameof(asyncWork));

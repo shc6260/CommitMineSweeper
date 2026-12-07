@@ -1,6 +1,7 @@
 using CommitMineSweeper.Models;
 using CommitMineSweeper.Models.Dto;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -29,7 +30,7 @@ namespace CommitMineSweeper.Services
         private const string ReviewFilePrefix = "review-";
         private const string ReviewFileExtension = ".txt";
         private const string ReviewFileTimestampFormat = "yyyyMMdd-HHmmss";
-        private const string CodexExecOptions = "exec --skip-git-repo-check --sandbox read-only --ephemeral";
+        private const string CodexExecOptions = "exec --skip-git-repo-check --sandbox read-only --ephemeral --json";
         private const string WorkingDirectoryOption = " -C ";
         private const string LastMessageOption = " --output-last-message ";
         private const string StandardInputOption = " -";
@@ -40,7 +41,25 @@ namespace CommitMineSweeper.Services
         private const string RiskNeedsReview = "NeedsReview";
         private const string MarkdownFence = "```";
 
-        public async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath)
+        private const string ItemStartedEvent = "item.started";
+        private const string ItemCompletedEvent = "item.completed";
+        private const string ErrorEvent = "error";
+        private const string TurnFailedEvent = "turn.failed";
+        private const string AgentMessageItem = "agent_message";
+        private const string CommandExecutionItem = "command_execution";
+        private const string FailedItemStatus = "failed";
+
+        private const string TypeField = "type";
+        private const string MessageField = "message";
+        private const string ErrorField = "error";
+        private const string ItemField = "item";
+        private const string TextField = "text";
+        private const string CommandField = "command";
+        private const string StatusField = "status";
+        private const string ExitCodeField = "exit_code";
+        private const string IdField = "id";
+
+        internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath, IProgress<ReviewProgressUpdate> progress)
         {
             if (string.IsNullOrWhiteSpace(diffText))
                 return CreateEmptyDiffResult();
@@ -51,7 +70,7 @@ namespace CommitMineSweeper.Services
 
             File.WriteAllText(promptPath, prompt, new UTF8Encoding(false));
 
-            await RunCodexAsync(promptPath, outputPath, workingCopyPath);
+            await RunCodexAsync(promptPath, outputPath, workingCopyPath, progress);
 
             var reviewText = File.Exists(outputPath) ? File.ReadAllText(outputPath, Encoding.UTF8) : string.Empty;
 
@@ -77,7 +96,7 @@ namespace CommitMineSweeper.Services
             return result;
         }
 
-        private static async Task RunCodexAsync(string promptPath, string outputPath, string workingCopyPath)
+        private static async Task RunCodexAsync(string promptPath, string outputPath, string workingCopyPath, IProgress<ReviewProgressUpdate> progress)
         {
             var codexCommandPath = FindCodexCommandPath();
             var codexArguments = BuildCodexArguments(outputPath, workingCopyPath);
@@ -102,7 +121,7 @@ namespace CommitMineSweeper.Services
                 if (process == null)
                     throw new InvalidOperationException("Codex CLI 실행에 실패했습니다.");
 
-                var outputTask = process.StandardOutput.ReadToEndAsync();
+                var outputTask = ReadProgressAsync(process.StandardOutput, progress);
                 var errorTask = process.StandardError.ReadToEndAsync();
 
                 var exited = await Task.Run(() => process.WaitForExit(TimeoutMilliseconds));
@@ -125,9 +144,71 @@ namespace CommitMineSweeper.Services
                 if (process.ExitCode != 0)
                 {
                     var message = string.IsNullOrWhiteSpace(error) ? output : error;
-                    throw new InvalidOperationException("Codex CLI 실행 실패: " + message);
+                    throw new InvalidOperationException("Codex CLI 실행 실패: " +
+                        (string.IsNullOrWhiteSpace(message) ? "종료 코드 " + process.ExitCode : message));
                 }
             }
+        }
+
+        private static async Task<string> ReadProgressAsync(TextReader output, IProgress<ReviewProgressUpdate> progress)
+        {
+            string line, error = null, pendingMessage = null;
+            while ((line = await output.ReadLineAsync().ConfigureAwait(false)) != null)
+            {
+                try
+                {
+                    var entry = JObject.Parse(line);
+                    var eventType = (string)entry[TypeField];
+                    if (eventType == ErrorEvent || eventType == TurnFailedEvent)
+                    {
+                        error = (string)entry[MessageField] ?? (string)(entry[ErrorField] as JObject)?[MessageField] ?? error;
+                        continue;
+                    }
+
+                    if (eventType != ItemStartedEvent && eventType != ItemCompletedEvent)
+                        continue;
+                    if (!(entry[ItemField] is JObject item))
+                        continue;
+
+                    var completed = eventType == ItemCompletedEvent;
+                    var itemType = (string)item[TypeField];
+                    if (itemType == AgentMessageItem && completed)
+                    {
+                        // Show commentary only when another operation follows it.
+                        pendingMessage = (string)item[TextField];
+                    }
+                    else if (itemType == CommandExecutionItem)
+                    {
+                        if (!string.IsNullOrWhiteSpace(pendingMessage))
+                        {
+                            progress?.Report(new ReviewProgressUpdate(pendingMessage));
+                            pendingMessage = null;
+                        }
+
+                        var command = (string)item[CommandField];
+                        if (string.IsNullOrWhiteSpace(command))
+                            continue;
+
+                        var failed = (string)item[StatusField] == FailedItemStatus || (int.TryParse((string)item[ExitCodeField], out var code) && code != 0);
+                        var status = !completed ? "실행 중" : failed ? "실패" : "완료";
+                        progress?.Report(new ReviewProgressUpdate("> " + command + "  ·  " + status, (string)item[IdField]));
+                    }
+                }
+                catch (JsonReaderException)
+                {
+                    if (!string.IsNullOrWhiteSpace(line))
+                        error = line;
+                }
+                catch (InvalidCastException)
+                {
+                    // An unexpected event shape must not stop the stdout reader.
+                }
+                catch (ArgumentException)
+                {
+                    // Ignore fields whose JSON types do not match the event format.
+                }
+            }
+            return error;
         }
 
         private static ReviewResult ParseReviewResult(string reviewText)

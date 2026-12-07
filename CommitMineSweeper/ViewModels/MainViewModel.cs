@@ -309,16 +309,16 @@ namespace CommitMineSweeper.ViewModels
 
                 var reviewingResult = await this.ShowReviewingAsync(async progress =>
                 {
-                    progress.Report("변경 파일 diff 수집 중...");
+                    progress.Report(new ReviewProgressUpdate("변경 파일 diff 수집 중..."));
                     var diffs = await Task.Run(() => paths.ToDictionary(path => path, path => _svnDiffService.CreateDiff(path, WorkingCopyPath), StringComparer.OrdinalIgnoreCase));
 
                     var input = new StringBuilder();
                     foreach (var diff in diffs.Where(item => !string.IsNullOrWhiteSpace(item.Value)))
                         input.Append("TARGET: ").AppendLine(diff.Key).AppendLine(diff.Value);
 
-                    progress.Report("AI가 변경사항을 리뷰하는 중...");
+                    progress.Report(new ReviewProgressUpdate("AI가 변경사항을 리뷰하는 중..."));
 
-                    var result = await _codexReviewService.ReviewAsync(input.ToString(), WorkingCopyPath);
+                    var result = await _codexReviewService.ReviewAsync(input.ToString(), WorkingCopyPath, progress);
 
                     if (result.Failed)
                         throw new InvalidOperationException(result.Summary);

@@ -128,6 +128,7 @@
     <Compile Include="Models\Type\DiffSideType.cs" />
     <Compile Include="Models\Type\ReviewFindingKindType.cs" />
     <Compile Include="Models\ReviewResult.cs" />
+    <Compile Include="Models\ReviewProgressUpdate.cs" />
     <Compile Include="Models\Dto\ReviewResponseDto.cs" />
     <Compile Include="Services\CodexReviewPrompt.cs" />
     <Compile Include="Services\CodexReviewService.cs" />

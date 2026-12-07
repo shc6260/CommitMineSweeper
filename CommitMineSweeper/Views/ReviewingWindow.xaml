@@ -5,14 +5,13 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:CommitMineSweeper.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Width="360"
-    Height="220"
-    MinWidth="360"
-    MaxHeight="220"
-    Background="{StaticResource SurfaceBrush}"
+    Width="648"
+    Height="398"
+    MinWidth="488"
+    AllowsTransparency="True"
+    Background="Transparent"
     ResizeMode="NoResize"
     ShowInTaskbar="False"
-    SizeToContent="Height"
     WindowStartupLocation="CenterOwner"
     WindowStyle="None"
     mc:Ignorable="d">
@@ -44,56 +43,74 @@
             <BeginStoryboard Storyboard="{StaticResource ScanBeamStoryboard}" />
         </EventTrigger>
     </Window.Triggers>
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition />
-            <RowDefinition Height="50" />
-        </Grid.RowDefinitions>
-        <Grid
-            Width="100"
-            Height="85"
-            ClipToBounds="True">
+    <Grid Margin="24">
+        <Border Background="{StaticResource SurfaceBrush}" CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.24" />
+            </Border.Effect>
+        </Border>
+        <Grid Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid
+                Width="100"
+                Height="85"
+                ClipToBounds="True">
 
-            <!--  캐릭터  -->
-            <Image
-                Width="160"
-                Height="160"
+                <!--  캐릭터  -->
+                <Image
+                    Width="160"
+                    Height="160"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Source="{StaticResource MineScoutReadyDrawingImage}"
+                    Stretch="Uniform" />
+
+                <!--  앞에서 지나가는 파란 스캔 기둥  -->
+                <Rectangle
+                    x:Name="ScanBeam"
+                    Width="18"
+                    Height="130"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Opacity="0.55"
+                    RadiusX="8"
+                    RadiusY="8">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#0039D8F5" />
+                            <GradientStop Offset="0.45" Color="#8839D8F5" />
+                            <GradientStop Offset="0.5" Color="#CC8FF4FF" />
+                            <GradientStop Offset="0.55" Color="#8839D8F5" />
+                            <GradientStop Offset="1" Color="#0039D8F5" />
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+
+                    <Rectangle.RenderTransform>
+                        <TranslateTransform x:Name="ScanBeamTransform" X="-90" />
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+            </Grid>
+
+            <TextBlock
+                Grid.Row="1"
+                Margin="0,8,0,8"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Source="{StaticResource MineScoutReadyDrawingImage}"
-                Stretch="Uniform" />
-
-            <!--  앞에서 지나가는 파란 스캔 기둥  -->
-            <Rectangle
-                x:Name="ScanBeam"
-                Width="18"
-                Height="130"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Opacity="0.55"
-                RadiusX="8"
-                RadiusY="8">
-                <Rectangle.Fill>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Offset="0" Color="#0039D8F5" />
-                        <GradientStop Offset="0.45" Color="#8839D8F5" />
-                        <GradientStop Offset="0.5" Color="#CC8FF4FF" />
-                        <GradientStop Offset="0.55" Color="#8839D8F5" />
-                        <GradientStop Offset="1" Color="#0039D8F5" />
-                    </LinearGradientBrush>
-                </Rectangle.Fill>
-
-                <Rectangle.RenderTransform>
-                    <TranslateTransform x:Name="ScanBeamTransform" X="-90" />
-                </Rectangle.RenderTransform>
-            </Rectangle>
+                Style="{StaticResource StatusTextStyle}"
+                Text="{Binding StatusMessage}" />
+            <ListBox Grid.Row="2" ItemsSource="{Binding ProgressLines}"
+                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="리뷰 진행 내역">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Margin="4,3" Text="{Binding}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </Grid>
-
-        <TextBlock
-            Grid.Row="1"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Style="{StaticResource StatusTextStyle}"
-            Text="{Binding StatusMessage}" />
     </Grid>
 </Window>
