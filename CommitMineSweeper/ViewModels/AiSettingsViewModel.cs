@@ -1,0 +1,187 @@
+using System;
+using System.Threading;
+using CommitMineSweeper.Helpers;
+using CommitMineSweeper.Models.Type;
+using CommitMineSweeper.Services;
+using CommunityToolkit.Mvvm.Input;
+
+namespace CommitMineSweeper.ViewModels
+{
+    public class AiSettingsViewModel : ViewModelBase
+    {
+        #region Constructors
+
+        public AiSettingsViewModel()
+        {
+            try
+            {
+                if (Enum.TryParse(Properties.Settings.Default.AiProvider, out AiProviderType provider) && Enum.IsDefined(typeof(AiProviderType), provider))
+                    _selectedAiProvider = provider;
+
+                TestConnection();
+            }
+            catch (Exception ex)
+            {
+                ConnectionDetail = "저장된 설정을 읽지 못했습니다. " + ex.Message;
+            }
+        }
+
+        #endregion
+
+
+        #region Bindable Properties
+
+        private readonly AiReviewService _codexReviewService = new CodexReviewService();
+        private readonly AiReviewService _claudeReviewService = new ClaudeReviewService();
+
+        internal AiReviewService ReviewService => SelectedAiProvider == AiProviderType.Claude ? _claudeReviewService : _codexReviewService;
+
+        public AiProviderType[] AiProviders { get; } = new[] { AiProviderType.Codex, AiProviderType.Claude };
+
+        private AiProviderType _selectedAiProvider;
+        public AiProviderType SelectedAiProvider
+        {
+            get => _selectedAiProvider;
+            set
+            {
+                if (_selectedAiProvider == value || !CanChangeSelection || !Enum.IsDefined(typeof(AiProviderType), value))
+                    return;
+                try
+                {
+                    Properties.Settings.Default.AiProvider = value.ToString();
+                    Properties.Settings.Default.Save();
+                }
+                catch (Exception ex)
+                {
+                    Properties.Settings.Default.AiProvider = _selectedAiProvider.ToString();
+                    this.ShowOk("AI 도구 선택을 저장하지 못했습니다." + Environment.NewLine + ex.Message);
+                    OnPropertyChanged(nameof(SelectedAiProvider));
+                    return;
+                }
+                SetProperty(ref _selectedAiProvider, value);
+                OnPropertyChanged(nameof(AiConnectionStatus));
+                ConnectionState = "미확인";
+                ConnectionDetail = "연결 테스트를 실행하세요.";
+                ConnectionColor = "#808080";
+            }
+        }
+
+        private string _connectionState = "미확인";
+        public string ConnectionState
+        {
+            get => _connectionState;
+            private set
+            {
+                if (SetProperty(ref _connectionState, value))
+                    OnPropertyChanged(nameof(AiConnectionStatus));
+            }
+        }
+
+        private string _connectionDetail = "연결 테스트를 실행하세요.";
+        public string ConnectionDetail
+        {
+            get => _connectionDetail;
+            private set => SetProperty(ref _connectionDetail, value);
+        }
+
+        private string _connectionColor = "#808080";
+        public string ConnectionColor
+        {
+            get => _connectionColor;
+            private set => SetProperty(ref _connectionColor, value);
+        }
+
+        public string AiConnectionStatus => SelectedAiProvider + " · " + ConnectionState;
+
+        private bool _isBusy;
+        internal bool IsBusy
+        {
+            get => _isBusy;
+            set
+            {
+                if (SetProperty(ref _isBusy, value))
+                    NotifyAvailabilityChanged();
+            }
+        }
+
+        private CancellationTokenSource _connectionTestCancellation;
+        private bool _isTestingConnection;
+        public bool IsTestingConnection
+        {
+            get => _isTestingConnection;
+            private set
+            {
+                if (SetProperty(ref _isTestingConnection, value))
+                    NotifyAvailabilityChanged();
+            }
+        }
+
+        public bool CanChangeSelection => !IsBusy && !IsTestingConnection;
+
+        #endregion
+
+
+        #region Commands
+
+        private RelayCommand _testConnectionCommand;
+        public RelayCommand TestConnectionCommand => _testConnectionCommand ??= new RelayCommand(TestConnection, () => CanChangeSelection);
+
+        #endregion
+
+
+        #region Helpers
+
+        private void NotifyAvailabilityChanged()
+        {
+            OnPropertyChanged(nameof(CanChangeSelection));
+            _testConnectionCommand?.NotifyCanExecuteChanged();
+        }
+
+        internal void MarkReviewSucceeded()
+        {
+            ConnectionState = "연결 확인됨";
+            ConnectionDetail = "마지막 리뷰 응답 확인: " + DateTime.Now.ToString("HH:mm:ss");
+            ConnectionColor = "#27864A";
+        }
+
+        private async void TestConnection()
+        {
+            if (!CanChangeSelection) return;
+            using var cancellation = new CancellationTokenSource();
+            _connectionTestCancellation = cancellation;
+            IsTestingConnection = true;
+            ConnectionState = "연결 확인 중...";
+            ConnectionDetail = "짧은 요청을 보내 실제 응답을 확인하고 있습니다.";
+            ConnectionColor = "#B7791F";
+            try
+            {
+                await ReviewService.TestConnectionAsync(cancellation.Token);
+                cancellation.Token.ThrowIfCancellationRequested();
+                ConnectionState = "연결 확인됨";
+                ConnectionDetail = "마지막 응답 확인: " + DateTime.Now.ToString("HH:mm:ss");
+                ConnectionColor = "#27864A";
+            }
+            catch (OperationCanceledException)
+            {
+                ConnectionState = "미확인";
+                ConnectionDetail = "연결 테스트를 취소했습니다.";
+                ConnectionColor = "#808080";
+            }
+            catch (Exception ex)
+            {
+                ConnectionState = "연결 실패";
+                ConnectionDetail = ex.Message;
+                ConnectionColor = "#C53030";
+            }
+            finally
+            {
+                _connectionTestCancellation = null;
+                IsTestingConnection = false;
+            }
+        }
+
+        public void CancelConnectionTest() => _connectionTestCancellation?.Cancel();
+
+        #endregion
+    }
+}

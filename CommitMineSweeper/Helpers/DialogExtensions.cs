@@ -12,6 +12,17 @@ namespace CommitMineSweeper.Helpers
 {
     public static class DialogExtensions
     {
+        internal static void ShowAiSettings(this ViewModelBase ownerViewModel, AiSettingsViewModel viewModel)
+        {
+            var dialog = new AiSettingsWindow
+            {
+                DataContext = viewModel,
+                Owner = ownerViewModel.FindOwner()
+            };
+
+            dialog.ShowDialog();
+        }
+
         internal static string ShowCommitMessage(this ViewModelBase ownerViewModel, string prompt, string initialMessage)
         {
             var viewModel = new CommitMessageViewModel(prompt, initialMessage);

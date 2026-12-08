@@ -1,0 +1,146 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CommitMineSweeper.Models;
+using CommitMineSweeper.Models.Dto;
+using Newtonsoft.Json;
+
+namespace CommitMineSweeper.Services
+{
+    internal abstract class AiReviewService
+    {
+        private const string ConnectionTestPrompt = "Do not use tools or read files. Reply with exactly CONNECTION_OK and nothing else.";
+        private const string DecisionAllowed = "Allowed";
+        private const string DecisionBlocked = "Blocked";
+        private const string DecisionNeedsConfirmation = "NeedsConfirmation";
+        private const string RiskLow = "Low";
+        private const string RiskNeedsReview = "NeedsReview";
+        private const string MarkdownFence = "```";
+
+        internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath,
+            IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(diffText))
+                return CreateEmptyDiffResult();
+
+            var response = await ExecuteAsync(AiReviewPrompt.Create(diffText), workingCopyPath, false, progress, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(response))
+                throw new InvalidOperationException("AI 리뷰 결과가 비어 있습니다.");
+
+            return ParseReviewResult(response);
+        }
+
+        internal async Task TestConnectionAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var directory = Path.Combine(Path.GetTempPath(), "CommitMineSweeper-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try
+            {
+                var response = await ExecuteAsync(ConnectionTestPrompt, directory, true, null, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!string.Equals(response?.Trim(), "CONNECTION_OK", StringComparison.Ordinal))
+                    throw new InvalidOperationException("연결 테스트에서 예상한 응답을 받지 못했습니다. CLI 로그인과 이용 가능 상태를 확인하세요.");
+            }
+            finally
+            {
+                try { Directory.Delete(directory, true); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        protected abstract Task<string> ExecuteAsync(string prompt, string workingCopyPath, bool connectionTest,
+            IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken);
+
+        private static ReviewResult CreateEmptyDiffResult()
+        {
+            var result = new ReviewResult
+            {
+                CommitDecision = DecisionAllowed,
+                RiskLevel = RiskLow,
+                Summary = "선택된 파일에 diff 내용이 없습니다.",
+                RawText = string.Empty
+            };
+
+            result.Issues.Add("리뷰할 변경 내용이 없습니다.");
+            result.Recommendations.Add("TortoiseSVN에서 선택된 파일과 변경 상태를 다시 확인하세요.");
+
+            return result;
+        }
+
+        private static ReviewResult ParseReviewResult(string reviewText)
+        {
+            var json = ExtractJson(reviewText);
+
+            try
+            {
+                var dto = JsonConvert.DeserializeObject<ReviewResponseDto>(json);
+                if (dto == null ||
+                    string.IsNullOrWhiteSpace(dto.Summary) ||
+                    (dto.CommitDecision != DecisionAllowed && dto.CommitDecision != DecisionBlocked && dto.CommitDecision != DecisionNeedsConfirmation))
+                {
+                    return CreateFallbackReviewResult(reviewText);
+                }
+
+                return new ReviewResult(dto.Findings.Select(ReviewFinding.From))
+                {
+                    CommitDecision = dto.CommitDecision,
+                    RiskLevel = dto.RiskLevel,
+                    Summary = dto.Summary,
+                    SuggestedCommitMessage = string.IsNullOrWhiteSpace(dto.SuggestedCommitMessage)
+                        ? null
+                        : dto.SuggestedCommitMessage.Trim()
+                };
+            }
+            catch
+            {
+                return CreateFallbackReviewResult(reviewText);
+            }
+        }
+
+        private static ReviewResult CreateFallbackReviewResult(string rawText)
+        {
+            var result = new ReviewResult
+            {
+                CommitDecision = DecisionNeedsConfirmation,
+                Failed = true,
+                RiskLevel = RiskNeedsReview,
+                Summary = "AI 응답을 JSON으로 파싱하지 못했습니다. 원문을 확인하세요.",
+                RawText = rawText
+            };
+
+            result.Issues.Add("JSON 파싱 실패");
+            result.Recommendations.Add("AI 리뷰 원문을 확인한 뒤 커밋 진행 여부를 판단하세요.");
+
+            return result;
+        }
+
+        private static string ExtractJson(string text)
+        {
+            var trimmed = (text ?? string.Empty).Trim();
+
+            if (trimmed.StartsWith(MarkdownFence, StringComparison.Ordinal))
+            {
+                var firstNewLine = trimmed.IndexOf('\n');
+                var lastFence = trimmed.LastIndexOf(MarkdownFence, StringComparison.Ordinal);
+
+                if (firstNewLine >= 0 && lastFence > firstNewLine)
+                    trimmed = trimmed.Substring(firstNewLine + 1, lastFence - firstNewLine - 1).Trim();
+            }
+
+            var start = trimmed.IndexOf('{');
+            var end = trimmed.LastIndexOf('}');
+
+            if (start >= 0 && end > start)
+                return trimmed.Substring(start, end - start + 1);
+
+            return trimmed;
+        }
+
+    }
+}

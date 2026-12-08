@@ -25,5 +25,13 @@ namespace CommitMineSweeper.Properties
                 return defaultInstance;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Codex")]
+        public string AiProvider
+        {
+            get { return (string)this["AiProvider"]; }
+            set { this["AiProvider"] = value; }
+        }
     }
 }

@@ -2,7 +2,7 @@ using System;
 
 namespace CommitMineSweeper.Services
 {
-    internal static class CodexReviewPrompt
+    internal static class AiReviewPrompt
     {
         private static readonly string Header = @"당신은 SVN 커밋 전 코드 리뷰 도구입니다.
 아래 SVN diff가 이번 리뷰의 변경 범위입니다. 먼저 각 변경 위치와 변경된 메서드 또는 코드 블록 전체를 확인하세요.

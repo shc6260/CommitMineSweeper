@@ -131,8 +131,18 @@
     <Compile Include="Models\ReviewResult.cs" />
     <Compile Include="Models\ReviewProgressUpdate.cs" />
     <Compile Include="Models\Dto\ReviewResponseDto.cs" />
-    <Compile Include="Services\CodexReviewPrompt.cs" />
+    <Compile Include="Services\AiReviewPrompt.cs" />
     <Compile Include="Services\CodexReviewService.cs" />
+    <Compile Include="Services\AiReviewService.cs" />
+    <Compile Include="Services\ClaudeReviewService.cs" />
+    <Compile Include="Models\Type\AiProviderType.cs" />
+    <Compile Include="Views\AiSettingsWindow.xaml.cs">
+      <DependentUpon>AiSettingsWindow.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Views\AiSettingsWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Compile Include="Helpers\MessageExtensions.cs" />
     <Compile Include="Services\LocalLogService.cs" />
     <Compile Include="Services\SvnDiffService.cs" />
@@ -141,6 +151,7 @@
       <DependentUpon>MessageWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="ViewModels\MainViewModel.cs" />
+    <Compile Include="ViewModels\AiSettingsViewModel.cs" />
     <Compile Include="ViewModels\CommitMessageViewModel.cs" />
     <Compile Include="Views\CommitMessageWindow.xaml.cs">
       <DependentUpon>CommitMessageWindow.xaml</DependentUpon>

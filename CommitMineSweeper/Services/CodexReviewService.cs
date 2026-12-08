@@ -1,12 +1,9 @@
 using CommitMineSweeper.Models;
-using CommitMineSweeper.Models.Dto;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Threading;
@@ -14,12 +11,12 @@ using CommitMineSweeper.Helpers;
 
 namespace CommitMineSweeper.Services
 {
-    public class CodexReviewService
+    internal sealed class CodexReviewService : AiReviewService
     {
         private const int TimeoutMilliseconds = 120000;
         private const string CodexCliPathVariable = "CODEX_CLI_PATH";
         private const string CommandShell = "cmd.exe";
-        private const string CommandShellOptions = "/d /c ";
+        private const string CommandShellOptions = "/d /s /c ";
         private const string CodexExecutableName = "codex.exe";
         private const string CodexCommandName = "codex.cmd";
         private const string NpmDirectoryName = "npm";
@@ -36,12 +33,6 @@ namespace CommitMineSweeper.Services
         private const string WorkingDirectoryOption = " -C ";
         private const string LastMessageOption = " --output-last-message ";
         private const string StandardInputOption = " -";
-        private const string DecisionAllowed = "Allowed";
-        private const string DecisionBlocked = "Blocked";
-        private const string DecisionNeedsConfirmation = "NeedsConfirmation";
-        private const string RiskLow = "Low";
-        private const string RiskNeedsReview = "NeedsReview";
-        private const string MarkdownFence = "```";
 
         private const string ItemStartedEvent = "item.started";
         private const string ItemCompletedEvent = "item.completed";
@@ -61,44 +52,15 @@ namespace CommitMineSweeper.Services
         private const string ExitCodeField = "exit_code";
         private const string IdField = "id";
 
-        internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath,
+        protected override async Task<string> ExecuteAsync(string prompt, string workingCopyPath, bool connectionTest,
             IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(diffText))
-                return CreateEmptyDiffResult();
-
-            var prompt = CodexReviewPrompt.Create(diffText);
-            var promptPath = CreatePromptPath();
-            var outputPath = CreateOutputPath();
-
+            var promptPath = connectionTest ? Path.Combine(workingCopyPath, "prompt.txt") : CreatePromptPath();
+            var outputPath = connectionTest ? Path.Combine(workingCopyPath, "result.txt") : CreateOutputPath();
             File.WriteAllText(promptPath, prompt, new UTF8Encoding(false));
-
             await RunCodexAsync(promptPath, outputPath, workingCopyPath, progress, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var reviewText = File.Exists(outputPath) ? File.ReadAllText(outputPath, Encoding.UTF8) : string.Empty;
-
-            if (string.IsNullOrWhiteSpace(reviewText))
-                throw new InvalidOperationException("Codex 리뷰 결과가 비어 있습니다.");
-
-            return ParseReviewResult(reviewText);
-        }
-
-        private static ReviewResult CreateEmptyDiffResult()
-        {
-            var result = new ReviewResult
-            {
-                CommitDecision = DecisionAllowed,
-                RiskLevel = RiskLow,
-                Summary = "선택된 파일에 diff 내용이 없습니다.",
-                RawText = string.Empty
-            };
-
-            result.Issues.Add("리뷰할 변경 내용이 없습니다.");
-            result.Recommendations.Add("TortoiseSVN에서 선택된 파일과 변경 상태를 다시 확인하세요.");
-
-            return result;
+            return File.Exists(outputPath) ? File.ReadAllText(outputPath, Encoding.UTF8) : string.Empty;
         }
 
         private static async Task RunCodexAsync(string promptPath, string outputPath, string workingCopyPath,
@@ -214,75 +176,6 @@ namespace CommitMineSweeper.Services
             return error;
         }
 
-        private static ReviewResult ParseReviewResult(string reviewText)
-        {
-            var json = ExtractJson(reviewText);
-
-            try
-            {
-                var dto = JsonConvert.DeserializeObject<ReviewResponseDto>(json);
-                if (dto == null ||
-                    string.IsNullOrWhiteSpace(dto.Summary) ||
-                    (dto.CommitDecision != DecisionAllowed && dto.CommitDecision != DecisionBlocked && dto.CommitDecision != DecisionNeedsConfirmation))
-                {
-                    return CreateFallbackReviewResult(reviewText);
-                }
-
-                return new ReviewResult(dto.Findings.Select(ReviewFinding.From))
-                {
-                    CommitDecision = dto.CommitDecision,
-                    RiskLevel = dto.RiskLevel,
-                    Summary = dto.Summary,
-                    SuggestedCommitMessage = string.IsNullOrWhiteSpace(dto.SuggestedCommitMessage)
-                        ? null
-                        : dto.SuggestedCommitMessage.Trim()
-                };
-            }
-            catch
-            {
-                return CreateFallbackReviewResult(reviewText);
-            }
-        }
-
-        private static ReviewResult CreateFallbackReviewResult(string rawText)
-        {
-            var result = new ReviewResult
-            {
-                CommitDecision = DecisionNeedsConfirmation,
-                Failed = true,
-                RiskLevel = RiskNeedsReview,
-                Summary = "Codex 응답을 JSON으로 파싱하지 못했습니다. 원문을 확인하세요.",
-                RawText = rawText
-            };
-
-            result.Issues.Add("JSON 파싱 실패");
-            result.Recommendations.Add("Codex 리뷰 원문을 확인한 뒤 커밋 진행 여부를 판단하세요.");
-
-            return result;
-        }
-
-        private static string ExtractJson(string text)
-        {
-            var trimmed = (text ?? string.Empty).Trim();
-
-            if (trimmed.StartsWith(MarkdownFence, StringComparison.Ordinal))
-            {
-                var firstNewLine = trimmed.IndexOf('\n');
-                var lastFence = trimmed.LastIndexOf(MarkdownFence, StringComparison.Ordinal);
-
-                if (firstNewLine >= 0 && lastFence > firstNewLine)
-                    trimmed = trimmed.Substring(firstNewLine + 1, lastFence - firstNewLine - 1).Trim();
-            }
-
-            var start = trimmed.IndexOf('{');
-            var end = trimmed.LastIndexOf('}');
-
-            if (start >= 0 && end > start)
-                return trimmed.Substring(start, end - start + 1);
-
-            return trimmed;
-        }
-
         private static string FindCodexCommandPath()
         {
             var configured = Environment.GetEnvironmentVariable(CodexCliPathVariable);
@@ -378,7 +271,7 @@ namespace CommitMineSweeper.Services
 
         private static string QuoteForCmd(string value)
         {
-            return "\"" + value.Replace("\"", "\"\"") + "\"";
+            return "\"" + value + "\"";
         }
     }
 }

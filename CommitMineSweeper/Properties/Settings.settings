@@ -3,5 +3,9 @@
   <Profiles>
     <Profile Name="(Default)" />
   </Profiles>
-  <Settings />
+  <Settings>
+    <Setting Name="AiProvider" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Codex</Value>
+    </Setting>
+  </Settings>
 </SettingsFile>

@@ -25,6 +25,7 @@ namespace CommitMineSweeper.ViewModels
             StatusMessage = "리뷰할 SVN 작업 복사본을 선택하세요.";
             RiskLevel = "-";
             ReviewSummary = "아직 AI 리뷰를 실행하지 않았습니다.";
+            AiSettings.PropertyChanged += OnAiSettingsChanged;
         }
 
         #endregion
@@ -32,7 +33,6 @@ namespace CommitMineSweeper.ViewModels
         #region Fields
 
         private readonly SvnDiffService _svnDiffService = new SvnDiffService();
-        private readonly CodexReviewService _codexReviewService = new CodexReviewService();
         private readonly LocalLogService _localLogService = new LocalLogService();
         private readonly SvnCommitService _svnCommitService = new SvnCommitService();
         private int _previewVersion;
@@ -54,6 +54,8 @@ namespace CommitMineSweeper.ViewModels
         #endregion
 
         #region BindablePropertis
+
+        public AiSettingsViewModel AiSettings { get; } = new AiSettingsViewModel();
 
         private CommitFileItem _selectedFile;
         public CommitFileItem SelectedFile
@@ -149,7 +151,7 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
-        public bool CanChangeSelection => !IsCommitting && !IsReviewing && !IsLoadingWorkingCopy;
+        public bool CanChangeSelection => !IsCommitting && !IsReviewing && !IsLoadingWorkingCopy && !AiSettings.IsTestingConnection;
 
         private CommitDecisionType _commitDecision = CommitDecisionType.Blocked;
 
@@ -167,6 +169,9 @@ namespace CommitMineSweeper.ViewModels
 
         #region Commands
 
+        private RelayCommand _aiSettingsCommand;
+        public RelayCommand AiSettingsCommand => _aiSettingsCommand ??= new RelayCommand(() => this.ShowAiSettings(AiSettings), () => CanChangeSelection);
+
         private RelayCommand _reviewCommand;
 
         public RelayCommand ReviewCommand => _reviewCommand ??= new RelayCommand(ReviewAsync, () => CanChangeSelection && Files.Any(file => file.IsSelectedForCommit));
@@ -182,6 +187,14 @@ namespace CommitMineSweeper.ViewModels
         #endregion
 
         #region Helpers
+
+        private void OnAiSettingsChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(AiSettingsViewModel.SelectedAiProvider))
+                ResetReview();
+            else if (e.PropertyName == nameof(AiSettingsViewModel.IsTestingConnection))
+                NotifyOperationChanged();
+        }
 
         private async void BrowseWorkingCopy()
         {
@@ -316,7 +329,7 @@ namespace CommitMineSweeper.ViewModels
 
                     progress.Report(new ReviewProgressUpdate("AI가 변경사항을 리뷰하는 중..."));
 
-                    var result = await _codexReviewService.ReviewAsync(input.ToString(), WorkingCopyPath, progress, cancellationToken);
+                    var result = await AiSettings.ReviewService.ReviewAsync(input.ToString(), WorkingCopyPath, progress, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
 
                     if (result.Failed)
@@ -357,6 +370,7 @@ namespace CommitMineSweeper.ViewModels
                 HasReviewResult = true;
                 LoadSelectedDiff();
                 StatusMessage = "리뷰가 완료되었습니다.";
+                AiSettings.MarkReviewSucceeded();
             }
             catch (Exception ex)
             {
@@ -384,10 +398,12 @@ namespace CommitMineSweeper.ViewModels
 
         private void NotifyOperationChanged()
         {
+            AiSettings.IsBusy = IsCommitting || IsReviewing || IsLoadingWorkingCopy;
             OnPropertyChanged(nameof(CanChangeSelection));
             _browseWorkingCopyCommand?.NotifyCanExecuteChanged();
             _reviewCommand?.NotifyCanExecuteChanged();
             _commitCommand?.NotifyCanExecuteChanged();
+            _aiSettingsCommand?.NotifyCanExecuteChanged();
         }
 
         private bool CanCommit() =>

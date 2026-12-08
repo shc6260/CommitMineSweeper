@@ -36,6 +36,29 @@
 
             <TextBlock Style="{StaticResource PageTitleTextStyle}" Text="커밋 전 리뷰" />
 
+            <StackPanel
+                Grid.Column="1"
+                Margin="12,0,0,8"
+                Orientation="Horizontal">
+                <StackPanel
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    DataContext="{Binding AiSettings}"
+                    Orientation="Horizontal"
+                    ToolTip="{Binding ConnectionDetail}">
+                    <Ellipse
+                        Width="8"
+                        Height="8"
+                        Margin="0,0,6,0"
+                        Fill="{Binding ConnectionColor}" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding AiConnectionStatus}" />
+                </StackPanel>
+                <Button
+                    Command="{Binding AiSettingsCommand}"
+                    Content="AI 설정"
+                    Style="{StaticResource ReviewSecondaryButtonStyle}" />
+            </StackPanel>
+
             <TextBlock
                 Grid.Row="1"
                 VerticalAlignment="Center"
