@@ -44,8 +44,10 @@
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
                     DataContext="{Binding AiSettings}"
-                    Orientation="Horizontal"
-                    ToolTip="{Binding ConnectionDetail}">
+                    Orientation="Horizontal">
+                    <StackPanel.ToolTip>
+                        <TextBlock MaxWidth="420" Text="{Binding ConnectionDetail}" TextWrapping="Wrap" />
+                    </StackPanel.ToolTip>
                     <Ellipse
                         Width="8"
                         Height="8"

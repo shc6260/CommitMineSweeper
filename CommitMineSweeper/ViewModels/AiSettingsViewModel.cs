@@ -144,6 +144,42 @@ namespace CommitMineSweeper.ViewModels
             ConnectionColor = "#27864A";
         }
 
+        internal void MarkConnectionFailed(Exception exception)
+        {
+            if (exception is TimeoutException)
+            {
+                ConnectionState = "응답 시간 초과";
+                ConnectionDetail = "2분 동안 응답을 받지 못했습니다. 네트워크와 서비스 상태를 확인한 뒤 다시 연결 테스트하세요.";
+            }
+            else if (exception is AiConnectionException failure)
+            {
+                switch (failure.FailureType)
+                {
+                    case AiConnectionFailureType.CliNotFound:
+                        ConnectionState = "CLI 미설치";
+                        ConnectionDetail = SelectedAiProvider + " CLI 설치 여부와 실행 파일 경로를 확인한 뒤 앱을 다시 실행하세요.";
+                        break;
+                    case AiConnectionFailureType.LoginRequired:
+                        ConnectionState = "로그인 필요";
+                        var loginCommand = SelectedAiProvider == AiProviderType.Claude ? "claude auth login" : "codex login";
+                        ConnectionDetail = "터미널에서 " + loginCommand + "을 실행한 뒤 다시 연결 테스트하세요." +
+                            " API 키를 사용하는 경우 키 설정과 유효성을 확인하세요.";
+                        break;
+                    default:
+                        ConnectionState = "연결 실패";
+                        ConnectionDetail = "네트워크와 서비스 이용 가능 상태를 확인한 뒤 다시 연결 테스트하세요.";
+                        break;
+                }
+            }
+            else
+            {
+                ConnectionState = "연결 실패";
+                ConnectionDetail = "CLI 실행 환경을 확인한 뒤 다시 연결 테스트하세요.";
+            }
+            ConnectionDetail += Environment.NewLine + Environment.NewLine + "상세: " + exception.Message;
+            ConnectionColor = "#C53030";
+        }
+
         private async void TestConnection()
         {
             if (!CanChangeSelection) return;
@@ -169,9 +205,7 @@ namespace CommitMineSweeper.ViewModels
             }
             catch (Exception ex)
             {
-                ConnectionState = "연결 실패";
-                ConnectionDetail = ex.Message;
-                ConnectionColor = "#C53030";
+                MarkConnectionFailed(ex);
             }
             finally
             {

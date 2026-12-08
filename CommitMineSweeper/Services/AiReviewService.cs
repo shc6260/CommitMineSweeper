@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommitMineSweeper.Models;
 using CommitMineSweeper.Models.Dto;
+using CommitMineSweeper.Models.Type;
 using Newtonsoft.Json;
 
 namespace CommitMineSweeper.Services
@@ -56,6 +57,39 @@ namespace CommitMineSweeper.Services
 
         protected abstract Task<string> ExecuteAsync(string prompt, string workingCopyPath, bool connectionTest,
             IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken);
+
+        protected static AiConnectionException CreateCliFailure(string provider, string detail)
+        {
+            // Only explicit authentication errors qualify; quota, network and permission errors remain general failures.
+            var authenticationErrors = new[]
+            {
+                "not logged in", "not authenticated", "authentication required", "authentication failed",
+                "authentication_error", "invalid_api_key", "invalid api key", "incorrect api key", "invalid x-api-key",
+                "missing api key", "no api key", "please log in", "please login", "please run /login",
+                "run codex login", "run claude auth login", "401 unauthorized", "http 401",
+                "status 401", "status: 401", "status code 401", "status code: 401",
+                "refresh_token_reused", "refresh_token_expired", "access token has expired",
+                "refresh token has expired", "please log out and sign in again"
+            };
+            var loginRequired = authenticationErrors.Any(error =>
+                (detail ?? string.Empty).IndexOf(error, StringComparison.OrdinalIgnoreCase) >= 0);
+            return new AiConnectionException(loginRequired ? AiConnectionFailureType.LoginRequired : AiConnectionFailureType.Failed,
+                provider + " CLI 실행 실패: " + detail);
+        }
+
+        protected static string FindCommandOnPath(params string[] names)
+        {
+            foreach (var path in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator))
+            {
+                if (string.IsNullOrWhiteSpace(path)) continue;
+                foreach (var name in names)
+                {
+                    var candidate = Path.Combine(path.Trim().Trim('"'), name);
+                    if (File.Exists(candidate)) return candidate;
+                }
+            }
+            return null;
+        }
 
         private static ReviewResult CreateEmptyDiffResult()
         {

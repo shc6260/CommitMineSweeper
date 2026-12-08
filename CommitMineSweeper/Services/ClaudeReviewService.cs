@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommitMineSweeper.Helpers;
 using CommitMineSweeper.Models;
+using CommitMineSweeper.Models.Type;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -58,11 +59,13 @@ namespace CommitMineSweeper.Services
             var error = await errorTask;
             cancellationToken.ThrowIfCancellationRequested();
             if (process.ExitCode != 0)
-                throw new InvalidOperationException("Claude CLI 실행 실패: " +
-                    (string.IsNullOrWhiteSpace(error) ? response.Error ?? "종료 코드 " + process.ExitCode : error.Trim()));
+            {
+                var detail = (response.Error + Environment.NewLine + error).Trim();
+                throw CreateCliFailure("Claude", string.IsNullOrWhiteSpace(detail) ? "종료 코드 " + process.ExitCode : detail);
+            }
             await inputTask;
             if (!string.IsNullOrWhiteSpace(response.Error))
-                throw new InvalidOperationException("Claude 응답 실패: " + response.Error);
+                throw CreateCliFailure("Claude", response.Error);
             return response.Text;
         }
 
@@ -91,7 +94,8 @@ namespace CommitMineSweeper.Services
                     {
                         response.Text = (string)entry["result"];
                         if ((bool?)entry["is_error"] == true || (string)entry["subtype"] != "success")
-                            response.Error = response.Text ?? entry["errors"]?.ToString() ?? "리뷰를 완료하지 못했습니다.";
+                            response.Error = !string.IsNullOrWhiteSpace(response.Text) ? response.Text
+                                : entry["errors"]?.ToString() ?? "리뷰를 완료하지 못했습니다.";
                     }
                     else if ((string)entry["type"] == "assistant" && entry["message"]?["content"] is JArray content)
                     {
@@ -112,25 +116,23 @@ namespace CommitMineSweeper.Services
         private static string FindCommandPath()
         {
             var configured = Environment.GetEnvironmentVariable("CLAUDE_CLI_PATH");
-            if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
+            if (!string.IsNullOrWhiteSpace(configured))
+            {
+                if (!File.Exists(configured))
+                    throw new AiConnectionException(AiConnectionFailureType.CliNotFound,
+                        "CLAUDE_CLI_PATH에 지정된 실행 파일을 찾을 수 없습니다: " + configured);
                 return configured;
+            }
             var native = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "bin", "claude.exe");
             if (File.Exists(native))
                 return native;
             var npm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm", "claude.cmd");
             if (File.Exists(npm))
                 return npm;
-            // PATH may contain either a native executable or an npm shim.
-            foreach (var path in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
-            {
-                if (string.IsNullOrWhiteSpace(path)) continue;
-                foreach (var name in new[] { "claude.exe", "claude.cmd" })
-                {
-                    var candidate = Path.Combine(path.Trim().Trim('"'), name);
-                    if (File.Exists(candidate)) return candidate;
-                }
-            }
-            throw new FileNotFoundException("Claude CLI를 찾을 수 없습니다. Claude Code 설치와 로그인을 확인하세요.");
+            var command = FindCommandOnPath("claude.exe", "claude.cmd");
+            if (command != null)
+                return command;
+            throw new AiConnectionException(AiConnectionFailureType.CliNotFound, "Claude CLI 실행 파일을 찾을 수 없습니다.");
         }
     }
 }

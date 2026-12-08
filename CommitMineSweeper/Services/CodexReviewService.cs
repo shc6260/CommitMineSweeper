@@ -1,4 +1,5 @@
 using CommitMineSweeper.Models;
+using CommitMineSweeper.Models.Type;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -106,10 +107,10 @@ namespace CommitMineSweeper.Services
                 var error = await errorTask;
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (process.ExitCode != 0)
+                if (process.ExitCode != 0 || !string.IsNullOrWhiteSpace(output))
                 {
-                    var message = string.IsNullOrWhiteSpace(error) ? output : error;
-                    throw new InvalidOperationException("Codex CLI 실행 실패: " +
+                    var message = (output + Environment.NewLine + error).Trim();
+                    throw CreateCliFailure("Codex",
                         (string.IsNullOrWhiteSpace(message) ? "종료 코드 " + process.ExitCode : message));
                 }
             }
@@ -179,8 +180,13 @@ namespace CommitMineSweeper.Services
         private static string FindCodexCommandPath()
         {
             var configured = Environment.GetEnvironmentVariable(CodexCliPathVariable);
-            if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
+            if (!string.IsNullOrWhiteSpace(configured))
+            {
+                if (!File.Exists(configured))
+                    throw new AiConnectionException(AiConnectionFailureType.CliNotFound,
+                        "CODEX_CLI_PATH에 지정된 실행 파일을 찾을 수 없습니다: " + configured);
                 return configured;
+            }
 
             var desktopCodex = FindDesktopCodexExe();
             if (!string.IsNullOrWhiteSpace(desktopCodex))
@@ -194,7 +200,10 @@ namespace CommitMineSweeper.Services
             if (File.Exists(npmCodex))
                 return npmCodex;
 
-            return CodexCommandName;
+            var command = FindCommandOnPath(CodexExecutableName, CodexCommandName);
+            if (command != null)
+                return command;
+            throw new AiConnectionException(AiConnectionFailureType.CliNotFound, "Codex CLI 실행 파일을 찾을 수 없습니다.");
         }
 
         private static string FindDesktopCodexExe()

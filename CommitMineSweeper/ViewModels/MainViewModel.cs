@@ -378,7 +378,10 @@ namespace CommitMineSweeper.ViewModels
                 StatusMessage = "리뷰 중 오류가 발생했습니다.";
                 ReviewSummary = ex.Message;
                 _localLogService.WriteError(ex.ToString());
-                this.ShowOk("리뷰 중 오류가 발생했습니다." + Environment.NewLine + ex.Message);
+                if (ex is AiConnectionException || ex is TimeoutException)
+                    AiSettings.MarkConnectionFailed(ex);
+                else
+                    this.ShowOk("리뷰 중 오류가 발생했습니다." + Environment.NewLine + ex.Message);
             }
             finally
             {

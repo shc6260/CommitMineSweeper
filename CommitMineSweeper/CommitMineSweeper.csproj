@@ -136,6 +136,8 @@
     <Compile Include="Services\AiReviewService.cs" />
     <Compile Include="Services\ClaudeReviewService.cs" />
     <Compile Include="Models\Type\AiProviderType.cs" />
+    <Compile Include="Models\Type\AiConnectionFailureType.cs" />
+    <Compile Include="Services\AiConnectionException.cs" />
     <Compile Include="Views\AiSettingsWindow.xaml.cs">
       <DependentUpon>AiSettingsWindow.xaml</DependentUpon>
     </Compile>
