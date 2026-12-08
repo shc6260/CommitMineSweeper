@@ -136,15 +136,6 @@ namespace CommitMineSweeper.ViewModels
         }
 
         private string _commitMessage;
-        public string CommitMessage
-        {
-            get => _commitMessage;
-            set
-            {
-                if (SetProperty(ref _commitMessage, value))
-                    _commitCommand?.NotifyCanExecuteChanged();
-            }
-        }
 
         private bool _isCommitting;
         public bool IsCommitting
@@ -221,7 +212,7 @@ namespace CommitMineSweeper.ViewModels
                     file.PropertyChanged -= OnReviewScopeChanged;
                 Files.Clear();
                 if (!string.Equals(WorkingCopyPath, path, StringComparison.OrdinalIgnoreCase))
-                    CommitMessage = string.Empty;
+                    _commitMessage = string.Empty;
                 WorkingCopyPath = path;
                 foreach (var file in files)
                 {
@@ -397,7 +388,7 @@ namespace CommitMineSweeper.ViewModels
         }
 
         private bool CanCommit() =>
-            CanChangeSelection && !string.IsNullOrWhiteSpace(CommitMessage) &&
+            CanChangeSelection &&
             Files.Any(file => file.IsSelectedForCommit) &&
             (!HasReviewResult || CommitDecision != CommitDecisionType.Blocked);
 
@@ -413,11 +404,12 @@ namespace CommitMineSweeper.ViewModels
             else if (CommitDecision == CommitDecisionType.NeedsConfirmation)
                 prompt += Environment.NewLine + "AI 리뷰에서 확인이 필요한 항목이 있습니다.";
 
-            if (!this.ShowConfirm(prompt))
+            var message = this.ShowCommitMessage(prompt, _commitMessage);
+            if (message == null)
                 return;
 
             var directory = WorkingCopyPath;
-            var message = CommitMessage;
+            _commitMessage = message;
             IsCommitting = true;
             StatusMessage = "SVN 커밋 중...";
             try
@@ -425,7 +417,7 @@ namespace CommitMineSweeper.ViewModels
                 var paths = selected.Select(file => file.Path).ToArray();
                 var output = await Task.Run(() => _svnCommitService.Commit(directory, paths, message));
 
-                CommitMessage = string.Empty;
+                _commitMessage = string.Empty;
                 ResetReview();
                 SelectedFile = null;
                 foreach (var file in selected)

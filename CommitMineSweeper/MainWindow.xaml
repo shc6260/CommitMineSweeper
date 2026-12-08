@@ -163,33 +163,19 @@
             </StackPanel>
         </Grid>
 
-        <StackPanel Grid.Row="2" Margin="0,14,0,0">
-            <Label
-                Padding="0,0,0,4"
-                Content="커밋 메시지"
-                Target="{Binding ElementName=CommitMessageInput}" />
-            <TextBox
-                x:Name="CommitMessageInput"
-                MinHeight="58"
-                MaxHeight="96"
-                AcceptsReturn="True"
-                IsReadOnly="{Binding IsCommitting}"
-                Text="{Binding CommitMessage, UpdateSourceTrigger=PropertyChanged}"
-                TextWrapping="Wrap"
-                VerticalScrollBarVisibility="Auto" />
-            <StackPanel
-                Margin="0,8,0,0"
-                HorizontalAlignment="Right"
-                Orientation="Horizontal">
-                <Button
-                    Margin="0,0,8,0"
-                    Command="{Binding ReviewCommand}"
-                    Style="{StaticResource ReviewRunButtonStyle}" />
-                <Button
-                    Command="{Binding CommitCommand}"
-                    Content="선택 파일 커밋"
-                    Style="{StaticResource ReviewSecondaryButtonStyle}" />
-            </StackPanel>
+        <StackPanel
+            Grid.Row="2"
+            Margin="0,14,0,0"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <Button
+                Margin="0,0,8,0"
+                Command="{Binding ReviewCommand}"
+                Style="{StaticResource ReviewRunButtonStyle}" />
+            <Button
+                Command="{Binding CommitCommand}"
+                Content="선택 파일 커밋"
+                Style="{StaticResource ReviewSecondaryButtonStyle}" />
         </StackPanel>
     </Grid>
 </Window>

@@ -12,6 +12,18 @@ namespace CommitMineSweeper.Helpers
 {
     public static class DialogExtensions
     {
+        internal static string ShowCommitMessage(this ViewModelBase ownerViewModel, string prompt, string initialMessage)
+        {
+            var viewModel = new CommitMessageViewModel(prompt, initialMessage);
+            var dialog = new CommitMessageWindow
+            {
+                DataContext = viewModel,
+                Owner = ownerViewModel.FindOwner()
+            };
+
+            return dialog.ShowDialog() == true ? viewModel.Message : null;
+        }
+
         internal static async Task<ReviewingResult> ShowReviewingAsync(this ViewModelBase viewModel, Func<IProgress<ReviewProgressUpdate>, CancellationToken, Task> asyncWork)
         {
             if (asyncWork == null)

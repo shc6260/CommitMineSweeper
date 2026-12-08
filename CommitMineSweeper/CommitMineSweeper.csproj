@@ -141,6 +141,14 @@
       <DependentUpon>MessageWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="ViewModels\MainViewModel.cs" />
+    <Compile Include="ViewModels\CommitMessageViewModel.cs" />
+    <Compile Include="Views\CommitMessageWindow.xaml.cs">
+      <DependentUpon>CommitMessageWindow.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Views\CommitMessageWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Compile Include="ViewModels\ViewModelBase.cs" />
     <Page Include="Views\ReviewingWindow.xaml">
       <SubType>Designer</SubType>
