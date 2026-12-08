@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using CommitMineSweeper.Models;
@@ -10,68 +12,81 @@ namespace CommitMineSweeper.Helpers
 {
     public static class DialogExtensions
     {
-        internal static async Task<ReviewingResult> ShowReviewingAsync(this ViewModelBase viewModel, Func<IProgress<ReviewProgressUpdate>, Task> asyncWork)
+        internal static async Task<ReviewingResult> ShowReviewingAsync(this ViewModelBase viewModel, Func<IProgress<ReviewProgressUpdate>, CancellationToken, Task> asyncWork)
         {
             if (asyncWork == null)
                 throw new ArgumentNullException(nameof(asyncWork));
 
-            var owner = viewModel.FindOwner();
+            using var reviewingViewModel = new ReviewingViewModel();
+            Task<ReviewingResult> reviewTask = null;
+            viewModel.ShowWindow<ReviewingWindow, ReviewingViewModel>(
+                () => reviewingViewModel,
+                async model =>
+                {
+                    var dialog = model.FindOwner();
+                    try
+                    {
+                        reviewTask = model.RunAsync(asyncWork);
+                        await reviewTask;
+                    }
+                    finally
+                    {
+                        if (dialog.IsVisible)
+                            dialog.Close();
+                    }
+                });
 
-            var reviewingViewModel = new ReviewingViewModel();
+            if (reviewTask == null)
+                throw new InvalidOperationException("The review window closed before the review started.");
 
-            var dialog = new ReviewingWindow
+            if (reviewTask.IsCompleted == false)
+                reviewingViewModel.CancelReview();
+
+            return await reviewTask;
+        }
+
+        public static TViewModel ShowWindow<TWindow, TViewModel>(this ViewModelBase ownerViewModel, Func<TViewModel> createViewModel, Func<TViewModel, Task> loadAsync = null)
+            where TWindow : Window, new() where TViewModel : ViewModelBase
+        {
+            if (createViewModel == null)
+                throw new ArgumentNullException(nameof(createViewModel));
+
+            var viewModel = createViewModel();
+            var dialog = new TWindow
             {
-                DataContext = reviewingViewModel
+                DataContext = viewModel,
+                Owner = ownerViewModel.FindOwner()
             };
 
-            if (owner != null)
-                dialog.Owner = owner;
+            ExceptionDispatchInfo loadError = null;
 
-            reviewingViewModel.RequestClose += (_, __) =>
+            async void OnLoaded(object sender, RoutedEventArgs args)
             {
-                if (dialog.IsVisible)
-                    dialog.Close();
-            };
-
-            var completion = new TaskCompletionSource<ReviewingResult>();
-
-            dialog.Loaded += async (_, __) =>
-            {
+                dialog.Loaded -= OnLoaded;
                 try
                 {
-                    /*
-                     * 창이 먼저 화면에 그려진 다음 작업이 시작되도록 한 번 양보.
-                     * 이거 없으면 작업 시작이 빠를 때 팝업이 늦게 뜨는 느낌이 날 수 있음.
-                     */
-                    await Task.Yield();
-
-                    var result = await reviewingViewModel.RunAsync(asyncWork);
-                    completion.TrySetResult(result);
+                    await loadAsync(viewModel);
                 }
-                catch (Exception ex)
+                catch (Exception error)
                 {
-                    completion.TrySetResult(new ReviewingResult
-                    {
-                        Error = ex
-                    });
-
+                    loadError = ExceptionDispatchInfo.Capture(error);
                     if (dialog.IsVisible)
                         dialog.Close();
                 }
-            };
+            }
 
-            dialog.Closed += (_, __) =>
+            if (loadAsync != null)
+                dialog.Loaded += OnLoaded;
+            try
             {
-                if (owner != null)
-                    owner.IsEnabled = true;
-            };
-
-            if (owner != null)
-                owner.IsEnabled = false;
-
-            dialog.Show();
-
-            return await completion.Task;
+                dialog.ShowDialog();
+                loadError?.Throw();
+                return viewModel;
+            }
+            finally
+            {
+                dialog.Loaded -= OnLoaded;
+            }
         }
 
         public static Window FindOwner(this ViewModelBase viewModel)

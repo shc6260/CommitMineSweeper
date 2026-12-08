@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Threading;
+using CommitMineSweeper.Helpers;
 using System.Xml.Linq;
 using CommitMineSweeper.Models;
 
@@ -71,7 +73,7 @@ namespace CommitMineSweeper.Services
                    (item == NormalStatus && (properties == ModifiedStatus || properties == ConflictedStatus));
         }
 
-        public string CreateDiff(string path, string workingDirectory)
+        public string CreateDiff(string path, string workingDirectory, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(path))
                 throw new ArgumentException("SVN diff 대상이 없습니다.", nameof(path));
@@ -80,11 +82,13 @@ namespace CommitMineSweeper.Services
             var arguments = path.Contains(PegSeparator)
                 ? DiffCommand + OldTargetOption + Quote(path + BasePegRevision) + NewTargetOption + Quote(path + PegSeparator)
                 : DiffCommand + ArgumentSeparator + Quote(path);
-            return RunSvn(arguments, workingDirectory);
+            return RunSvn(arguments, workingDirectory, cancellationToken: cancellationToken);
         }
 
-        internal static string RunSvn(string arguments, string workingDirectory, Encoding outputEncoding = null, int timeoutMilliseconds = DefaultTimeoutMilliseconds)
+        internal static string RunSvn(string arguments, string workingDirectory, Encoding outputEncoding = null,
+            int timeoutMilliseconds = DefaultTimeoutMilliseconds, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var svnPath = FindSvnPath();
             var startInfo = new ProcessStartInfo
             {
@@ -108,16 +112,22 @@ namespace CommitMineSweeper.Services
                     if (process == null)
                         throw new InvalidOperationException("svn.exe 실행에 실패했습니다.");
 
+                    using var job = cancellationToken.CanBeCanceled ? new ReviewProcessJob(process, cancellationToken) : null;
                     var output = outputEncoding == null
                         ? ReadDiffOutputAsync(process.StandardOutput.BaseStream)
                         : process.StandardOutput.ReadToEndAsync();
                     var error = process.StandardError.ReadToEndAsync();
                     if (!process.WaitForExit(timeoutMilliseconds))
                     {
-                        process.Kill();
+                        if (job != null)
+                            job.Stop();
+                        else
+                            process.Kill();
+                        cancellationToken.ThrowIfCancellationRequested();
                         throw new TimeoutException("SVN 명령의 대기 시간이 초과되었습니다.");
                     }
 
+                    cancellationToken.ThrowIfCancellationRequested();
                     if (process.ExitCode != 0)
                         throw new InvalidOperationException(error.GetAwaiter().GetResult());
 

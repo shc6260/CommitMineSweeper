@@ -301,16 +301,21 @@ namespace CommitMineSweeper.ViewModels
             if (paths.Length == 0)
                 return;
 
-            ResetReview();
             IsReviewing = true;
             try
             {
                 StatusMessage = "리뷰 시작";
+                ReviewResult completedReview = null;
+                IDictionary<string, IList<DiffLine>> completedDiffs = null;
+                List<string> unmatched = null;
 
-                var reviewingResult = await this.ShowReviewingAsync(async progress =>
+                var reviewingResult = await this.ShowReviewingAsync(async (progress, cancellationToken) =>
                 {
                     progress.Report(new ReviewProgressUpdate("변경 파일 diff 수집 중..."));
-                    var diffs = await Task.Run(() => paths.ToDictionary(path => path, path => _svnDiffService.CreateDiff(path, WorkingCopyPath), StringComparer.OrdinalIgnoreCase));
+                    var diffs = await Task.Run(() => paths.ToDictionary(path => path,
+                        path => _svnDiffService.CreateDiff(path, WorkingCopyPath, cancellationToken),
+                        StringComparer.OrdinalIgnoreCase), cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
 
                     var input = new StringBuilder();
                     foreach (var diff in diffs.Where(item => !string.IsNullOrWhiteSpace(item.Value)))
@@ -318,13 +323,14 @@ namespace CommitMineSweeper.ViewModels
 
                     progress.Report(new ReviewProgressUpdate("AI가 변경사항을 리뷰하는 중..."));
 
-                    var result = await _codexReviewService.ReviewAsync(input.ToString(), WorkingCopyPath, progress);
+                    var result = await _codexReviewService.ReviewAsync(input.ToString(), WorkingCopyPath, progress, cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
 
                     if (result.Failed)
                         throw new InvalidOperationException(result.Summary);
 
                     var linesByPath = diffs.ToDictionary(item => item.Key, item => DiffLine.Parse(item.Value), StringComparer.OrdinalIgnoreCase);
-                    var unmatched = new List<string>();
+                    unmatched = new List<string>();
 
                     foreach (var finding in result.Findings)
                     {
@@ -335,23 +341,32 @@ namespace CommitMineSweeper.ViewModels
                             unmatched.Add(finding.DisplayText);
                     }
 
-                    _reviewedDiffs = linesByPath;
-                    RiskLevel = result.RiskLevel;
-                    CommitDecision = result.CommitDecision.ToCommitDecisionType();
-                    ReviewSummary = result.Summary + (unmatched.Count == 0 ? string.Empty : Environment.NewLine + "변경 줄 연결 확인 필요" + Environment.NewLine + string.Join(Environment.NewLine, unmatched));
-                    HasReviewResult = true;
-                    LoadSelectedDiff();
+                    completedReview = result;
+                    completedDiffs = linesByPath;
                 });
+
+                if (reviewingResult.IsCancelled)
+                {
+                    StatusMessage = "리뷰를 중단했습니다.";
+                    return;
+                }
 
                 if (reviewingResult.Error != null)
                 {
                     throw reviewingResult.Error;
                 }
 
+                _reviewedDiffs = completedDiffs;
+                RiskLevel = completedReview.RiskLevel;
+                CommitDecision = completedReview.CommitDecision.ToCommitDecisionType();
+                ReviewSummary = completedReview.Summary + (unmatched.Count == 0 ? string.Empty : Environment.NewLine + "변경 줄 연결 확인 필요" + Environment.NewLine + string.Join(Environment.NewLine, unmatched));
+                HasReviewResult = true;
+                LoadSelectedDiff();
                 StatusMessage = "리뷰가 완료되었습니다.";
             }
             catch (Exception ex)
             {
+                ResetReview();
                 StatusMessage = "리뷰 중 오류가 발생했습니다.";
                 ReviewSummary = ex.Message;
                 _localLogService.WriteError(ex.ToString());

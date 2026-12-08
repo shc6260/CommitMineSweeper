@@ -54,6 +54,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Grid
                 Width="100"
@@ -111,6 +112,9 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <Button Grid.Row="3" Margin="0,8,0,0" HorizontalAlignment="Right"
+                    Style="{StaticResource ReviewSecondaryButtonStyle}"
+                    IsCancel="True" Content="리뷰 중단" />
         </Grid>
     </Grid>
 </Window>

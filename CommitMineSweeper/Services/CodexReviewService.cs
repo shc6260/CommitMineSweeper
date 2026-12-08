@@ -9,6 +9,8 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Threading;
+using CommitMineSweeper.Helpers;
 
 namespace CommitMineSweeper.Services
 {
@@ -59,8 +61,10 @@ namespace CommitMineSweeper.Services
         private const string ExitCodeField = "exit_code";
         private const string IdField = "id";
 
-        internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath, IProgress<ReviewProgressUpdate> progress)
+        internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath,
+            IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(diffText))
                 return CreateEmptyDiffResult();
 
@@ -70,7 +74,8 @@ namespace CommitMineSweeper.Services
 
             File.WriteAllText(promptPath, prompt, new UTF8Encoding(false));
 
-            await RunCodexAsync(promptPath, outputPath, workingCopyPath, progress);
+            await RunCodexAsync(promptPath, outputPath, workingCopyPath, progress, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             var reviewText = File.Exists(outputPath) ? File.ReadAllText(outputPath, Encoding.UTF8) : string.Empty;
 
@@ -96,8 +101,10 @@ namespace CommitMineSweeper.Services
             return result;
         }
 
-        private static async Task RunCodexAsync(string promptPath, string outputPath, string workingCopyPath, IProgress<ReviewProgressUpdate> progress)
+        private static async Task RunCodexAsync(string promptPath, string outputPath, string workingCopyPath,
+            IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var codexCommandPath = FindCodexCommandPath();
             var codexArguments = BuildCodexArguments(outputPath, workingCopyPath);
             var commandLine = Quote(codexCommandPath) + " " + codexArguments + " < " + Quote(promptPath);
@@ -121,25 +128,21 @@ namespace CommitMineSweeper.Services
                 if (process == null)
                     throw new InvalidOperationException("Codex CLI 실행에 실패했습니다.");
 
+                using var job = new ReviewProcessJob(process, cancellationToken);
                 var outputTask = ReadProgressAsync(process.StandardOutput, progress);
                 var errorTask = process.StandardError.ReadToEndAsync();
 
                 var exited = await Task.Run(() => process.WaitForExit(TimeoutMilliseconds));
                 if (!exited)
                 {
-                    try
-                    {
-                        process.Kill();
-                    }
-                    catch
-                    {
-                    }
-
+                    job.Stop();
+                    cancellationToken.ThrowIfCancellationRequested();
                     throw new TimeoutException("Codex 리뷰 시간이 초과되었습니다.");
                 }
 
                 var output = await outputTask;
                 var error = await errorTask;
+                cancellationToken.ThrowIfCancellationRequested();
 
                 if (process.ExitCode != 0)
                 {
