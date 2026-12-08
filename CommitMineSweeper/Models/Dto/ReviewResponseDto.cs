@@ -14,6 +14,9 @@ namespace CommitMineSweeper.Models.Dto
         // Codex가 작성한 리뷰 전체 요약.
         public string Summary { get; set; }
 
+        // 선택된 변경 사항을 요약한 커밋 메시지 초안. 응답에 없어도 된다.
+        public string SuggestedCommitMessage { get; set; }
+
         // 응답에 반드시 있어야 하는 줄별 항목. 결과가 없으면 빈 배열.
         [JsonProperty(Required = Required.Always)]
         public IList<ReviewFindingDto> Findings { get; set; }

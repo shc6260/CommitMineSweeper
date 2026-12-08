@@ -135,7 +135,8 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
-        private string _commitMessage;
+        private string _commitMessageDraft;
+        private string _suggestedCommitMessage;
 
         private bool _isCommitting;
         public bool IsCommitting
@@ -212,7 +213,7 @@ namespace CommitMineSweeper.ViewModels
                     file.PropertyChanged -= OnReviewScopeChanged;
                 Files.Clear();
                 if (!string.Equals(WorkingCopyPath, path, StringComparison.OrdinalIgnoreCase))
-                    _commitMessage = string.Empty;
+                    _commitMessageDraft = null;
                 WorkingCopyPath = path;
                 foreach (var file in files)
                 {
@@ -245,6 +246,7 @@ namespace CommitMineSweeper.ViewModels
         {
             CommitDecision = CommitDecisionType.Blocked;
             _reviewedDiffs = null;
+            _suggestedCommitMessage = null;
             if (HasReviewResult)
             {
                 HasReviewResult = false;
@@ -348,6 +350,7 @@ namespace CommitMineSweeper.ViewModels
                 }
 
                 _reviewedDiffs = completedDiffs;
+                _suggestedCommitMessage = completedReview.SuggestedCommitMessage;
                 RiskLevel = completedReview.RiskLevel;
                 CommitDecision = completedReview.CommitDecision.ToCommitDecisionType();
                 ReviewSummary = completedReview.Summary + (unmatched.Count == 0 ? string.Empty : Environment.NewLine + "변경 줄 연결 확인 필요" + Environment.NewLine + string.Join(Environment.NewLine, unmatched));
@@ -404,12 +407,14 @@ namespace CommitMineSweeper.ViewModels
             else if (CommitDecision == CommitDecisionType.NeedsConfirmation)
                 prompt += Environment.NewLine + "AI 리뷰에서 확인이 필요한 항목이 있습니다.";
 
-            var message = this.ShowCommitMessage(prompt, _commitMessage);
+            var message = this.ShowCommitMessage(prompt, _commitMessageDraft ?? _suggestedCommitMessage);
             if (message == null)
                 return;
 
             var directory = WorkingCopyPath;
-            _commitMessage = message;
+            // A suggestion accepted unchanged still belongs to the reviewed selection.
+            if (_commitMessageDraft != null || !string.Equals(message, _suggestedCommitMessage, StringComparison.Ordinal))
+                _commitMessageDraft = message;
             IsCommitting = true;
             StatusMessage = "SVN 커밋 중...";
             try
@@ -417,7 +422,7 @@ namespace CommitMineSweeper.ViewModels
                 var paths = selected.Select(file => file.Path).ToArray();
                 var output = await Task.Run(() => _svnCommitService.Commit(directory, paths, message));
 
-                _commitMessage = string.Empty;
+                _commitMessageDraft = null;
                 ResetReview();
                 SelectedFile = null;
                 foreach (var file in selected)

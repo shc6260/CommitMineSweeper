@@ -46,7 +46,11 @@
     <Grid Margin="24">
         <Border Background="{StaticResource SurfaceBrush}" CornerRadius="8">
             <Border.Effect>
-                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.24" />
+                <DropShadowEffect
+                    BlurRadius="18"
+                    Direction="270"
+                    Opacity="0.24"
+                    ShadowDepth="4" />
             </Border.Effect>
         </Border>
         <Grid Margin="16">
@@ -102,19 +106,30 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Style="{StaticResource StatusTextStyle}"
-                Text="{Binding StatusMessage}" />
-            <ListBox Grid.Row="2" ItemsSource="{Binding ProgressLines}"
-                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     AutomationProperties.Name="리뷰 진행 내역">
+                Text="{Binding StatusMessage}"
+                TextWrapping="Wrap" />
+            <ListBox
+                Grid.Row="2"
+                HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="리뷰 진행 내역"
+                ItemsSource="{Binding ProgressLines}"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock Margin="4,3" Text="{Binding}" TextWrapping="Wrap" />
+                        <TextBlock
+                            Margin="4,3"
+                            Text="{Binding}"
+                            TextWrapping="Wrap" />
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-            <Button Grid.Row="3" Margin="0,8,0,0" HorizontalAlignment="Right"
-                    Style="{StaticResource ReviewSecondaryButtonStyle}"
-                    IsCancel="True" Content="리뷰 중단" />
+            <Button
+                Grid.Row="3"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Right"
+                Content="리뷰 중단"
+                IsCancel="True"
+                Style="{StaticResource ReviewSecondaryButtonStyle}" />
         </Grid>
     </Grid>
 </Window>

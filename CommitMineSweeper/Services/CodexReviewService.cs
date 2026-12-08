@@ -232,7 +232,10 @@ namespace CommitMineSweeper.Services
                 {
                     CommitDecision = dto.CommitDecision,
                     RiskLevel = dto.RiskLevel,
-                    Summary = dto.Summary
+                    Summary = dto.Summary,
+                    SuggestedCommitMessage = string.IsNullOrWhiteSpace(dto.SuggestedCommitMessage)
+                        ? null
+                        : dto.SuggestedCommitMessage.Trim()
                 };
             }
             catch

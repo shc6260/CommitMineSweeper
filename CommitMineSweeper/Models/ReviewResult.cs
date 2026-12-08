@@ -34,6 +34,9 @@ namespace CommitMineSweeper.Models
         // 화면 하단에 표시할 리뷰 요약 또는 오류 안내.
         public string Summary { get; set; }
 
+        // 커밋 메시지 입력란에 제안할 초안. 없으면 null.
+        public string SuggestedCommitMessage { get; set; }
+
         // 빈 diff와 응답 파싱 실패 때 채우는 안내 목록.
         public IList<string> Issues { get; private set; }
 

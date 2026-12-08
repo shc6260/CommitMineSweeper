@@ -14,6 +14,7 @@ namespace CommitMineSweeper.Services
 각 finding의 path는 해당 diff 앞의 TARGET 경로를 그대로 사용하세요. 추가 줄은 side가 new, 삭제 줄은 old입니다. line은 해당 쪽 SVN diff 줄 번호입니다.
 relatedLocation에는 실제 확인한 관련 코드의 파일과 줄을 적으세요. 대응하는 변경 줄을 특정할 수 없는 내용은 summary에 확인 필요로 남기세요.
 확인하지 못한 위치나 동작을 추정해서 적지 마세요. 문제가 확인되지 않은 경우 지적을 만들지 마세요.
+suggestedCommitMessage는 선택된 TARGET의 diff에 실제로 포함된 변경을 요약하는 한국어 한 줄로 작성하세요. 리뷰 판단이나 확인하지 않은 변경은 메시지에 넣지 마세요. 요약할 내용이 없으면 null로 반환하세요.
 
 반드시 JSON만 응답하세요. Markdown 코드블록, 설명 문장, 주석을 포함하지 마세요.
 JSON 문자열 값은 한국어로 작성하세요.
@@ -32,6 +33,7 @@ JSON 문자열 값은 한국어로 작성하세요.
   ""commitDecision"": ""Allowed"",
   ""riskLevel"": ""Low"",
   ""summary"": ""한두 문장 요약"",
+  ""suggestedCommitMessage"": ""변경 내용을 요약한 커밋 메시지"",
   ""findings"": [{""path"":""TARGET 경로"",""line"":42,""side"":""new"",""kind"":""Issue"",""message"":""확인한 내용"",""relatedLocation"":""관련 파일:줄""}]
 }
 지적이나 질문이 없으면 findings는 빈 배열입니다. kind는 Issue 또는 Question입니다.
