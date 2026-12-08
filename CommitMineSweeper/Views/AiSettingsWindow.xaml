@@ -20,7 +20,7 @@
             SelectedItem="{Binding SelectedAiProvider, Mode=TwoWay}" />
         <TextBlock Margin="0,8,0,16" Text="선택은 자동 저장됩니다. 설치된 CLI의 로그인 정보를 사용합니다." TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal">
-            <Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{Binding ConnectionColor}" />
+            <Ellipse Style="{StaticResource AiConnectionIndicatorStyle}" />
             <TextBlock VerticalAlignment="Center" Text="{Binding AiConnectionStatus}" />
         </StackPanel>
         <TextBox

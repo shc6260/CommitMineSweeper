@@ -62,7 +62,7 @@ namespace CommitMineSweeper.ViewModels
                 OnPropertyChanged(nameof(AiConnectionStatus));
                 ConnectionState = "미확인";
                 ConnectionDetail = "연결 테스트를 실행하세요.";
-                ConnectionColor = "#808080";
+                ConnectionStatus = AiConnectionStateType.Unchecked;
             }
         }
 
@@ -84,11 +84,11 @@ namespace CommitMineSweeper.ViewModels
             private set => SetProperty(ref _connectionDetail, value);
         }
 
-        private string _connectionColor = "#808080";
-        public string ConnectionColor
+        private AiConnectionStateType _connectionStatus;
+        public AiConnectionStateType ConnectionStatus
         {
-            get => _connectionColor;
-            private set => SetProperty(ref _connectionColor, value);
+            get => _connectionStatus;
+            private set => SetProperty(ref _connectionStatus, value);
         }
 
         public string AiConnectionStatus => SelectedAiProvider + " · " + ConnectionState;
@@ -141,7 +141,7 @@ namespace CommitMineSweeper.ViewModels
         {
             ConnectionState = "연결 확인됨";
             ConnectionDetail = "마지막 리뷰 응답 확인: " + DateTime.Now.ToString("HH:mm:ss");
-            ConnectionColor = "#27864A";
+            ConnectionStatus = AiConnectionStateType.Connected;
         }
 
         internal void MarkConnectionFailed(Exception exception)
@@ -177,7 +177,7 @@ namespace CommitMineSweeper.ViewModels
                 ConnectionDetail = "CLI 실행 환경을 확인한 뒤 다시 연결 테스트하세요.";
             }
             ConnectionDetail += Environment.NewLine + Environment.NewLine + "상세: " + exception.Message;
-            ConnectionColor = "#C53030";
+            ConnectionStatus = AiConnectionStateType.Failed;
         }
 
         private async void TestConnection()
@@ -188,20 +188,20 @@ namespace CommitMineSweeper.ViewModels
             IsTestingConnection = true;
             ConnectionState = "연결 확인 중...";
             ConnectionDetail = "짧은 요청을 보내 실제 응답을 확인하고 있습니다.";
-            ConnectionColor = "#B7791F";
+            ConnectionStatus = AiConnectionStateType.Checking;
             try
             {
                 await ReviewService.TestConnectionAsync(cancellation.Token);
                 cancellation.Token.ThrowIfCancellationRequested();
                 ConnectionState = "연결 확인됨";
                 ConnectionDetail = "마지막 응답 확인: " + DateTime.Now.ToString("HH:mm:ss");
-                ConnectionColor = "#27864A";
+                ConnectionStatus = AiConnectionStateType.Connected;
             }
             catch (OperationCanceledException)
             {
                 ConnectionState = "미확인";
                 ConnectionDetail = "연결 테스트를 취소했습니다.";
-                ConnectionColor = "#808080";
+                ConnectionStatus = AiConnectionStateType.Unchecked;
             }
             catch (Exception ex)
             {

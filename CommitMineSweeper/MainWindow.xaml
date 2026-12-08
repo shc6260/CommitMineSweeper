@@ -48,11 +48,7 @@
                     <StackPanel.ToolTip>
                         <TextBlock MaxWidth="420" Text="{Binding ConnectionDetail}" TextWrapping="Wrap" />
                     </StackPanel.ToolTip>
-                    <Ellipse
-                        Width="8"
-                        Height="8"
-                        Margin="0,0,6,0"
-                        Fill="{Binding ConnectionColor}" />
+                    <Ellipse Style="{StaticResource AiConnectionIndicatorStyle}" />
                     <TextBlock VerticalAlignment="Center" Text="{Binding AiConnectionStatus}" />
                 </StackPanel>
                 <Button
