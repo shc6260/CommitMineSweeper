@@ -44,12 +44,33 @@ namespace CommitMineSweeper.Services
                     throw new InvalidOperationException("폴더 변경은 TortoiseSVN에서 커밋하세요: " + target);
             }
 
+            var commitTargets = new HashSet<string>(targets, StringComparer.OrdinalIgnoreCase);
+            var checkedParents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var target in targets)
+            {
+                var parent = Path.GetDirectoryName(target);
+                while (parent != null && checkedParents.Add(parent))
+                {
+                    var info = SvnDiffService.RunSvn(InfoCommand + QuoteTarget(parent), directory, Encoding.UTF8);
+                    var workingCopyInfo = XDocument.Parse(info).Root.Element(InfoEntryElementName)?.Element("wc-info");
+                    if ((string)workingCopyInfo?.Element("schedule") != "add")
+                        break;
+
+                    // A copied directory can implicitly commit unselected descendants even at depth empty.
+                    if (workingCopyInfo.Element("copy-from-url") != null)
+                        throw new InvalidOperationException("복사된 신규 부모 폴더는 TortoiseSVN에서 확인 후 커밋하세요: " + parent);
+
+                    commitTargets.Add(parent);
+                    parent = Path.GetDirectoryName(parent);
+                }
+            }
+
             var messagePath = Path.GetTempFileName();
             try
             {
                 File.WriteAllText(messagePath, message, new UTF8Encoding(false));
                 var arguments = CommitCommand + SvnDiffService.Quote(messagePath) +
-                    TargetSeparator + string.Join(" ", targets.Select(QuoteTarget));
+                    TargetSeparator + string.Join(" ", commitTargets.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).Select(QuoteTarget));
                 if (arguments.Length > MaxCommandArgumentLength)
                     throw new InvalidOperationException("선택한 파일 경로가 너무 깁니다. 커밋 대상을 줄여 주세요.");
 
