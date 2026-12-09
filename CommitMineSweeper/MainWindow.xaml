@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewmodels="clr-namespace:CommitMineSweeper.ViewModels"
+    xmlns:views="clr-namespace:CommitMineSweeper.Views"
     Title="CommitMineSweeper"
     Width="1080"
     Height="700"
@@ -46,7 +47,10 @@
                     DataContext="{Binding AiSettings}"
                     Orientation="Horizontal">
                     <StackPanel.ToolTip>
-                        <TextBlock MaxWidth="420" Text="{Binding ConnectionDetail}" TextWrapping="Wrap" />
+                        <TextBlock
+                            MaxWidth="420"
+                            Text="{Binding ConnectionDetail}"
+                            TextWrapping="Wrap" />
                     </StackPanel.ToolTip>
                     <Ellipse Style="{StaticResource AiConnectionIndicatorStyle}" />
                     <TextBlock VerticalAlignment="Center" Text="{Binding AiConnectionStatus}" />
@@ -125,40 +129,7 @@
                 </ListBox>
             </Grid>
 
-            <Grid Grid.Column="2">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="35" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <DockPanel Margin="0,0,0,8">
-                    <TextBlock
-                        Margin="8,0,0,0"
-                        DockPanel.Dock="Right"
-                        Text="SVN diff" />
-                    <TextBlock
-                        Style="{StaticResource SectionTitleTextStyle}"
-                        Text="{Binding SelectedFile.Path, TargetNullValue='선택된 파일 없음'}"
-                        TextTrimming="CharacterEllipsis"
-                        ToolTip="{Binding SelectedFile.Path}" />
-                </DockPanel>
-                <Grid Grid.Row="1">
-                    <ListBox
-                        AutomationProperties.Name="선택한 파일의 변경사항"
-                        ItemContainerStyle="{StaticResource ReviewDiffRowStyle}"
-                        ItemTemplate="{StaticResource ReviewDiffLineTemplate}"
-                        ItemsSource="{Binding DiffLines}"
-                        ScrollViewer.CanContentScroll="True"
-                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                        VirtualizingPanel.VirtualizationMode="Recycling" />
-                    <TextBlock
-                        Margin="12"
-                        VerticalAlignment="Top"
-                        IsHitTestVisible="False"
-                        Text="{Binding DiffStatus}"
-                        TextWrapping="Wrap" />
-                </Grid>
-            </Grid>
+            <views:DiffView Grid.Column="2" DataContext="{Binding Diff}" />
 
             <StackPanel
                 Grid.Row="1"

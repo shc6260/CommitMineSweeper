@@ -126,6 +126,7 @@
     <Compile Include="Models\CommitFileItem.cs" />
     <Compile Include="Models\Type\CommitDecisionType.cs" />
     <Compile Include="Models\DiffLine.cs" />
+    <Compile Include="Models\DiffComparisonRow.cs" />
     <Compile Include="Models\Type\DiffSideType.cs" />
     <Compile Include="Models\Type\ReviewFindingKindType.cs" />
     <Compile Include="Models\ReviewResult.cs" />
@@ -154,6 +155,14 @@
       <DependentUpon>MessageWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="ViewModels\MainViewModel.cs" />
+    <Compile Include="ViewModels\DiffViewModel.cs" />
+    <Compile Include="Views\DiffView.xaml.cs">
+      <DependentUpon>DiffView.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Views\DiffView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Compile Include="ViewModels\AiSettingsViewModel.cs" />
     <Compile Include="ViewModels\CommitMessageViewModel.cs" />
     <Compile Include="Views\CommitMessageWindow.xaml.cs">

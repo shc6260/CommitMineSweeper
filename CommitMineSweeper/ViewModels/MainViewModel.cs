@@ -35,8 +35,6 @@ namespace CommitMineSweeper.ViewModels
         private readonly SvnDiffService _svnDiffService = new SvnDiffService();
         private readonly LocalLogService _localLogService = new LocalLogService();
         private readonly SvnCommitService _svnCommitService = new SvnCommitService();
-        private int _previewVersion;
-        private IDictionary<string, IList<DiffLine>> _reviewedDiffs;
 
         public ObservableCollection<CommitFileItem> Files { get; } = new ObservableCollection<CommitFileItem>();
 
@@ -57,6 +55,12 @@ namespace CommitMineSweeper.ViewModels
 
         public AiSettingsViewModel AiSettings { get; } = new AiSettingsViewModel();
 
+        private DiffViewModel _diff;
+        /// <summary>
+        /// 변경사항 비교 화면의 ViewModel.
+        /// </summary>
+        public DiffViewModel Diff => _diff ??= new DiffViewModel();
+
         private CommitFileItem _selectedFile;
         public CommitFileItem SelectedFile
         {
@@ -64,22 +68,8 @@ namespace CommitMineSweeper.ViewModels
             set
             {
                 if (SetProperty(ref _selectedFile, value))
-                    LoadSelectedDiff();
+                    OnSelecedFile();
             }
-        }
-
-        private IList<DiffLine> _diffLines;
-        public IList<DiffLine> DiffLines
-        {
-            get => _diffLines;
-            private set => SetProperty(ref _diffLines, value);
-        }
-
-        private string _diffStatus = "커밋 대상 파일이 없습니다.";
-        public string DiffStatus
-        {
-            get => _diffStatus;
-            private set => SetProperty(ref _diffStatus, value);
         }
 
         private bool _hasReviewResult;
@@ -188,14 +178,6 @@ namespace CommitMineSweeper.ViewModels
 
         #region Helpers
 
-        private void OnAiSettingsChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(AiSettingsViewModel.SelectedAiProvider))
-                ResetReview();
-            else if (e.PropertyName == nameof(AiSettingsViewModel.IsTestingConnection))
-                NotifyOperationChanged();
-        }
-
         private async void BrowseWorkingCopy()
         {
             using (var dialog = new Forms.FolderBrowserDialog())
@@ -249,6 +231,11 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+        private async void OnSelecedFile()
+        {
+            await Diff.LoadAsync(SelectedFile?.Path, LoadSvnDiffAsync);
+        }
+
         private void OnReviewScopeChanged(object sender, PropertyChangedEventArgs e)
         {
             ResetReview();
@@ -258,7 +245,7 @@ namespace CommitMineSweeper.ViewModels
         private void ResetReview()
         {
             CommitDecision = CommitDecisionType.Blocked;
-            _reviewedDiffs = null;
+            Diff.SetReviewedDiffs(null);
             _suggestedCommitMessage = null;
             if (HasReviewResult)
             {
@@ -266,39 +253,15 @@ namespace CommitMineSweeper.ViewModels
                 ReviewSummary = "리뷰 범위가 바뀌었습니다.";
                 RiskLevel = "-";
                 StatusMessage = "리뷰 대기";
-                LoadSelectedDiff();
+                _ = Diff.LoadAsync(SelectedFile?.Path, LoadSvnDiffAsync);
             }
             _reviewCommand?.NotifyCanExecuteChanged();
         }
 
-        private async void LoadSelectedDiff()
+        private Task<IList<DiffLine>> LoadSvnDiffAsync(string path)
         {
-            var version = ++_previewVersion;
-            var path = SelectedFile?.Path;
-            DiffLines = null;
-            if (string.IsNullOrEmpty(path))
-            {
-                DiffStatus = "선택된 파일이 없습니다.";
-                return;
-            }
-
-            DiffStatus = "변경사항을 불러오는 중...";
-            try
-            {
-                IList<DiffLine> lines;
-                if (_reviewedDiffs == null || !_reviewedDiffs.TryGetValue(path, out lines))
-                    lines = await Task.Run(() => DiffLine.Parse(_svnDiffService.CreateDiff(path, WorkingCopyPath)));
-
-                if (version != _previewVersion)
-                    return;
-                DiffLines = lines;
-                DiffStatus = lines.Count == 0 ? "표시할 변경사항이 없습니다." : string.Empty;
-            }
-            catch (Exception ex)
-            {
-                if (version == _previewVersion)
-                    DiffStatus = "diff 조회 실패: " + ex.Message;
-            }
+            var workingCopyPath = WorkingCopyPath;
+            return Task.Run(() => DiffLine.Parse(_svnDiffService.CreateDiff(path, workingCopyPath)));
         }
 
         private async void ReviewAsync()
@@ -362,13 +325,13 @@ namespace CommitMineSweeper.ViewModels
                     throw reviewingResult.Error;
                 }
 
-                _reviewedDiffs = completedDiffs;
+                Diff.SetReviewedDiffs(completedDiffs);
                 _suggestedCommitMessage = completedReview.SuggestedCommitMessage;
                 RiskLevel = completedReview.RiskLevel;
                 CommitDecision = completedReview.CommitDecision.ToCommitDecisionType();
                 ReviewSummary = completedReview.Summary + (unmatched.Count == 0 ? string.Empty : Environment.NewLine + "변경 줄 연결 확인 필요" + Environment.NewLine + string.Join(Environment.NewLine, unmatched));
                 HasReviewResult = true;
-                LoadSelectedDiff();
+                _ = Diff.LoadAsync(SelectedFile?.Path, LoadSvnDiffAsync);
                 StatusMessage = "리뷰가 완료되었습니다.";
                 AiSettings.MarkReviewSucceeded();
             }
@@ -399,20 +362,7 @@ namespace CommitMineSweeper.ViewModels
                 : line.Sign == "-" && line.OldLine == finding.Line);
         }
 
-        private void NotifyOperationChanged()
-        {
-            AiSettings.IsBusy = IsCommitting || IsReviewing || IsLoadingWorkingCopy;
-            OnPropertyChanged(nameof(CanChangeSelection));
-            _browseWorkingCopyCommand?.NotifyCanExecuteChanged();
-            _reviewCommand?.NotifyCanExecuteChanged();
-            _commitCommand?.NotifyCanExecuteChanged();
-            _aiSettingsCommand?.NotifyCanExecuteChanged();
-        }
-
-        private bool CanCommit() =>
-            CanChangeSelection &&
-            Files.Any(file => file.IsSelectedForCommit) &&
-            (!HasReviewResult || CommitDecision != CommitDecisionType.Blocked);
+        private bool CanCommit() => CanChangeSelection && Files.Any(file => file.IsSelectedForCommit) && (!HasReviewResult || CommitDecision != CommitDecisionType.Blocked);
 
         private async void CommitAsync()
         {
@@ -462,6 +412,24 @@ namespace CommitMineSweeper.ViewModels
             {
                 IsCommitting = false;
             }
+        }
+
+        private void OnAiSettingsChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(AiSettingsViewModel.SelectedAiProvider))
+                ResetReview();
+            else if (e.PropertyName == nameof(AiSettingsViewModel.IsTestingConnection))
+                NotifyOperationChanged();
+        }
+
+        private void NotifyOperationChanged()
+        {
+            AiSettings.IsBusy = IsCommitting || IsReviewing || IsLoadingWorkingCopy;
+            OnPropertyChanged(nameof(CanChangeSelection));
+            _browseWorkingCopyCommand?.NotifyCanExecuteChanged();
+            _reviewCommand?.NotifyCanExecuteChanged();
+            _commitCommand?.NotifyCanExecuteChanged();
+            _aiSettingsCommand?.NotifyCanExecuteChanged();
         }
 
         #endregion

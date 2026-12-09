@@ -1,6 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:models="clr-namespace:CommitMineSweeper.Models"
                     xmlns:types="clr-namespace:CommitMineSweeper.Models.Type">
     <Color x:Key="AppBackgroundColor">#F5F6F8</Color>
     <Color x:Key="SurfaceColor">#FFFFFF</Color>
@@ -16,6 +15,9 @@
     <Color x:Key="WarningColor">#F97316</Color>
     <Color x:Key="CancelColor">#6B7280</Color>
     <Color x:Key="DiffMetadataColor">#536170</Color>
+    <Color x:Key="DiffContextColor">#F3F5F7</Color>
+    <Color x:Key="DiffAddedColor">#E4F3EA</Color>
+    <Color x:Key="DiffRemovedColor">#FBECEF</Color>
     <Color x:Key="AiConnectionUncheckedColor">#808080</Color>
     <Color x:Key="AiConnectionCheckingColor">#B7791F</Color>
     <Color x:Key="AiConnectionConnectedColor">#27864A</Color>
@@ -35,6 +37,9 @@
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
     <SolidColorBrush x:Key="CancelBrush" Color="{StaticResource CancelColor}" />
     <SolidColorBrush x:Key="DiffMetadataBrush" Color="{StaticResource DiffMetadataColor}" />
+    <SolidColorBrush x:Key="DiffContextBrush" Color="{StaticResource DiffContextColor}" />
+    <SolidColorBrush x:Key="DiffAddedBrush" Color="{StaticResource DiffAddedColor}" />
+    <SolidColorBrush x:Key="DiffRemovedBrush" Color="{StaticResource DiffRemovedColor}" />
     <SolidColorBrush x:Key="AiConnectionUncheckedBrush" Color="{StaticResource AiConnectionUncheckedColor}" />
     <SolidColorBrush x:Key="AiConnectionCheckingBrush" Color="{StaticResource AiConnectionCheckingColor}" />
     <SolidColorBrush x:Key="AiConnectionConnectedBrush" Color="{StaticResource AiConnectionConnectedColor}" />
@@ -181,64 +186,4 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="ReviewDiffRowStyle" TargetType="ListBoxItem">
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Padding" Value="0" />
-    </Style>
-
-    <DataTemplate x:Key="ReviewDiffLineTemplate">
-        <StackPanel>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="42" />
-                    <ColumnDefinition Width="42" />
-                    <ColumnDefinition Width="20" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.Style>
-                    <Style TargetType="Grid">
-                        <Setter Property="Background" Value="#F3F5F7" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Sign}" Value="+">
-                                <Setter Property="Background" Value="#E4F3EA" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Sign}" Value="-">
-                                <Setter Property="Background" Value="#FBECEF" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Grid.Style>
-                <TextBlock Margin="2" HorizontalAlignment="Right" Foreground="{StaticResource DiffMetadataBrush}" Text="{Binding OldLine}" />
-                <TextBlock Grid.Column="1" Margin="2" HorizontalAlignment="Right" Foreground="{StaticResource DiffMetadataBrush}" Text="{Binding NewLine}" />
-                <TextBlock Grid.Column="2" Margin="2" HorizontalAlignment="Center" FontWeight="SemiBold" Text="{Binding Sign}" />
-                <TextBlock Grid.Column="3" Margin="4,2" FontFamily="Consolas"
-                           TextWrapping="Wrap" Text="{Binding Text}" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding Findings}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Margin="20,4,6,4" BorderThickness="3,0,0,0" Padding="8,4">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="BorderBrush" Value="#245BA7" />
-                                    <Setter Property="Background" Value="#F2F6FE" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static types:ReviewFindingKindType.Issue}">
-                                            <Setter Property="BorderBrush" Value="#A86A12" />
-                                            <Setter Property="Background" Value="#FFF6E7" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <StackPanel>
-                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding RelatedLocation}" TextWrapping="Wrap" Foreground="{StaticResource DiffMetadataBrush}" />
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-    </DataTemplate>
 </ResourceDictionary>
