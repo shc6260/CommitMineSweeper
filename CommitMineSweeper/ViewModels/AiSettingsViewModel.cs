@@ -28,11 +28,16 @@ namespace CommitMineSweeper.ViewModels
 
         #endregion
 
-
-        #region Bindable Properties
+        #region Fields
 
         private readonly AiReviewService _codexReviewService = new CodexReviewService();
         private readonly AiReviewService _claudeReviewService = new ClaudeReviewService();
+        private CancellationTokenSource _connectionTestCancellation;
+
+        #endregion
+
+
+        #region Bindable Properties
 
         internal AiReviewService ReviewService => SelectedAiProvider == AiProviderType.Claude ? _claudeReviewService : _codexReviewService;
 
@@ -104,7 +109,6 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
-        private CancellationTokenSource _connectionTestCancellation;
         private bool _isTestingConnection;
         public bool IsTestingConnection
         {
@@ -120,14 +124,12 @@ namespace CommitMineSweeper.ViewModels
 
         #endregion
 
-
         #region Commands
 
         private RelayCommand _testConnectionCommand;
         public RelayCommand TestConnectionCommand => _testConnectionCommand ??= new RelayCommand(TestConnection, () => CanChangeSelection);
 
         #endregion
-
 
         #region Helpers
 

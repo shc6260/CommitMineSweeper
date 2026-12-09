@@ -1,16 +1,34 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using CommitMineSweeper.Models;
+using CommitMineSweeper.Services;
 
 namespace CommitMineSweeper.ViewModels
 {
     public sealed class DiffViewModel : ViewModelBase
     {
-        #region Bindable Properties
+        #region Constructors
 
+        public DiffViewModel(SvnDiffService svnDiffService)
+        {
+            _svnDiffService = svnDiffService ?? throw new ArgumentNullException(nameof(svnDiffService));
+        }
+
+        #endregion
+
+
+        #region Fields
+
+        private readonly SvnDiffService _svnDiffService;
         private int _previewVersion;
         private IDictionary<string, IList<DiffLine>> _reviewedDiffs;
+
+        #endregion
+
+
+        #region Bindable Properties
 
         private string _filePath;
         public string FilePath
@@ -60,7 +78,14 @@ namespace CommitMineSweeper.ViewModels
             _reviewedDiffs = reviewedDiffs;
         }
 
-        internal async Task LoadAsync(string path, Func<string, Task<IList<DiffLine>>> loadLinesAsync)
+        internal void ClearReview()
+        {
+            _reviewedDiffs = null;
+            if (DiffLines != null && DiffLines.Any(line => line.Findings.Count != 0))
+                DiffLines = DiffLines.Select(line => line.WithoutFindings()).ToList();
+        }
+
+        internal async Task LoadAsync(string path, string workingCopyPath)
         {
             var version = ++_previewVersion;
             FilePath = path;
@@ -75,7 +100,7 @@ namespace CommitMineSweeper.ViewModels
             try
             {
                 if (_reviewedDiffs == null || !_reviewedDiffs.TryGetValue(path, out var lines))
-                    lines = await loadLinesAsync(path);
+                    lines = await Task.Run(() => DiffLine.Parse(_svnDiffService.CreateDiff(path, workingCopyPath)));
 
                 if (version != _previewVersion)
                     return;

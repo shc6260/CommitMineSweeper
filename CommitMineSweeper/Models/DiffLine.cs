@@ -18,6 +18,19 @@ namespace CommitMineSweeper.Models
 
         public IList<ReviewFinding> Findings { get; } = new List<ReviewFinding>();
 
+        internal DiffLine WithoutFindings()
+        {
+            if (Findings.Count == 0)
+                return this;
+
+            return new DiffLine
+            {
+                Text = Text,
+                Sign = Sign,
+                OldLine = OldLine,
+                NewLine = NewLine
+            };
+        }
 
         public static IList<DiffLine> Parse(string diff)
         {
