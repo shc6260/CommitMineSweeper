@@ -30,6 +30,9 @@ namespace CommitMineSweeper.ViewModels
 
         #region Bindable Properties
 
+        private DiffNavigationViewModel _navigation;
+        public DiffNavigationViewModel Navigation => _navigation ??= new DiffNavigationViewModel();
+
         private string _filePath;
         public string FilePath
         {
@@ -49,6 +52,7 @@ namespace CommitMineSweeper.ViewModels
                 _sideBySideDiffRows = null;
                 SetProperty(ref _diffLines, value);
                 OnPropertyChanged(nameof(SideBySideDiffRows));
+                Navigation.SetLines(value);
             }
         }
 
@@ -72,6 +76,8 @@ namespace CommitMineSweeper.ViewModels
         #endregion
 
         #region Helpers
+
+        internal void NavigateToFinding(ReviewFinding finding) => Navigation.NavigateToFinding(finding);
 
         internal void SetReviewedDiffs(IDictionary<string, IList<DiffLine>> reviewedDiffs)
         {

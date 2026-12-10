@@ -61,12 +61,14 @@ namespace CommitMineSweeper.Models
     {
         internal DiffComparisonCell(DiffLine line, DiffSideType side)
         {
+            SourceLine = line;
             LineNumber = side == DiffSideType.Old ? line.OldLine : line.NewLine;
             Sign = line.Sign;
             Text = line.Text;
             Findings = line.Findings.Where(finding => finding.Side == side);
         }
 
+        internal DiffLine SourceLine { get; }
         public int? LineNumber { get; }
         public string Sign { get; }
         public string Text { get; }

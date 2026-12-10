@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using CommitMineSweeper.Event;
 using CommitMineSweeper.Helpers;
 using CommitMineSweeper.Models;
 using CommitMineSweeper.Models.Type;
@@ -52,6 +53,21 @@ namespace CommitMineSweeper.ViewModels
         /// </summary>
         public DiffViewModel Diff => _diff ??= new DiffViewModel(_svnDiffService);
 
+        private ReviewResultsViewModel _reviewResults;
+        public ReviewResultsViewModel ReviewResults
+        {
+            get
+            {
+                if (_reviewResults == null)
+                {
+                    _reviewResults = new ReviewResultsViewModel();
+                    _reviewResults.FindingSelected += OnReviewFindingSelected;
+                }
+
+                return _reviewResults;
+            }
+        }
+
         public ObservableCollection<CommitFileItem> Files { get; } = new ObservableCollection<CommitFileItem>();
 
         private bool _isLoadingWorkingCopy;
@@ -72,7 +88,7 @@ namespace CommitMineSweeper.ViewModels
             set
             {
                 if (SetProperty(ref _selectedFile, value))
-                    OnSelecedFile();
+                    _ = Diff.LoadAsync(value?.Path, WorkingCopyPath);
             }
         }
 
@@ -223,11 +239,6 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
-        private async void OnSelecedFile()
-        {
-            await Diff.LoadAsync(SelectedFile?.Path, WorkingCopyPath);
-        }
-
         private void OnReviewScopeChanged(object sender, PropertyChangedEventArgs e)
         {
             ResetReview();
@@ -238,6 +249,7 @@ namespace CommitMineSweeper.ViewModels
         {
             CommitDecision = CommitDecisionType.Blocked;
             Diff.ClearReview();
+            ReviewResults.Clear();
             _suggestedCommitMessage = null;
             if (HasReviewResult)
             {
@@ -311,6 +323,7 @@ namespace CommitMineSweeper.ViewModels
                 }
 
                 Diff.SetReviewedDiffs(completedDiffs);
+                ReviewResults.SetResults(paths, completedDiffs);
                 _suggestedCommitMessage = completedReview.SuggestedCommitMessage;
                 RiskLevel = completedReview.RiskLevel;
                 CommitDecision = completedReview.CommitDecision.ToCommitDecisionType();
@@ -336,6 +349,18 @@ namespace CommitMineSweeper.ViewModels
             {
                 IsReviewing = false;
             }
+        }
+
+        private void OnReviewFindingSelected(object sender, ReviewFindingEventArgs args)
+        {
+            var finding = args.Finding;
+            var file = Files.FirstOrDefault(item => string.Equals(item.Path, finding.Path, StringComparison.OrdinalIgnoreCase));
+            if (file == null)
+                return;
+
+            // Tree findings come from reviewed diff lines, so selecting their file uses the cache.
+            SelectedFile = file;
+            Diff.NavigateToFinding(finding);
         }
 
         private static DiffLine FindChangedLine(IDictionary<string, IList<DiffLine>> diffs, ReviewFinding finding)

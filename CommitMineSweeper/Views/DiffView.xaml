@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:types="clr-namespace:CommitMineSweeper.Models.Type"
+    xmlns:views="clr-namespace:CommitMineSweeper.Views"
     xmlns:viewmodels="clr-namespace:CommitMineSweeper.ViewModels"
     d:DataContext="{d:DesignInstance Type=viewmodels:DiffViewModel, IsDesignTimeCreatable=False}"
     mc:Ignorable="d">
@@ -12,6 +13,11 @@
         <Style x:Key="ReviewDiffRowStyle" TargetType="ListBoxItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Padding" Value="0" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <DataTemplate x:Key="ReviewFindingTemplate">
@@ -96,9 +102,39 @@
                         <ColumnDefinition />
                         <ColumnDefinition />
                     </Grid.ColumnDefinitions>
+                <Border BorderThickness="1">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True" />
+                                        <Condition Binding="{Binding ScrollRequest.Side, RelativeSource={RelativeSource AncestorType=views:DiffView}}" Value="{x:Static types:DiffSideType.Old}" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                     <ContentPresenter Content="{Binding Before}" ContentTemplate="{StaticResource DiffComparisonCellTemplate}" />
+                </Border>
                     <Border Grid.Column="1" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
+                    <Border BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True" />
+                                            <Condition Binding="{Binding ScrollRequest.Side, RelativeSource={RelativeSource AncestorType=views:DiffView}}" Value="{x:Static types:DiffSideType.New}" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <ContentPresenter Content="{Binding After}" ContentTemplate="{StaticResource DiffComparisonCellTemplate}" />
+                    </Border>
                     </Border>
                 </Grid>
             </Grid>
@@ -125,8 +161,8 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="35" />
-            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,8">
             <ToggleButton
@@ -144,7 +180,12 @@
                 TextTrimming="CharacterEllipsis"
                 ToolTip="{Binding FilePath}" />
         </DockPanel>
-        <Grid Grid.Row="1">
+        <StackPanel Grid.Row="1" Margin="0,0,0,6" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button Padding="8,3" Command="{Binding Navigation.PreviousChangeCommand}" Content="이전 변경" />
+            <TextBlock MinWidth="52" Margin="5,0" VerticalAlignment="Center" Text="{Binding Navigation.ChangePosition}" TextAlignment="Center" />
+            <Button Padding="8,3" Command="{Binding Navigation.NextChangeCommand}" Content="다음 변경" />
+        </StackPanel>
+        <Grid Grid.Row="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -175,6 +216,7 @@
                     Text="현재 (작업 복사본)" />
             </Grid>
             <ListBox
+                x:Name="DiffList"
                 Grid.Row="1"
                 AutomationProperties.Name="선택한 파일의 변경사항"
                 ItemContainerStyle="{StaticResource ReviewDiffRowStyle}"
@@ -189,6 +231,12 @@
                 IsHitTestVisible="False"
                 Text="{Binding DiffStatus}"
                 TextWrapping="Wrap" />
+            <ContentPresenter
+                Grid.Row="1"
+                Panel.ZIndex="1"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Content="{Binding Overlay, RelativeSource={RelativeSource AncestorType=views:DiffView}}" />
         </Grid>
     </Grid>
 </UserControl>

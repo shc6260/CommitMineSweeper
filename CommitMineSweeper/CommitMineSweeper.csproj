@@ -156,6 +156,18 @@
     </Compile>
     <Compile Include="ViewModels\MainViewModel.cs" />
     <Compile Include="ViewModels\DiffViewModel.cs" />
+    <Compile Include="ViewModels\DiffNavigationViewModel.cs" />
+    <Compile Include="ViewModels\ReviewResultsViewModel.cs" />
+    <Compile Include="ViewModels\ReviewResult\ReviewResultGroup.cs" />
+    <Compile Include="ViewModels\ReviewResult\ReviewResultItem.cs" />
+    <Compile Include="Event\ReviewFindingEventArgs.cs" />
+    <Compile Include="Views\ReviewResultsView.xaml.cs">
+      <DependentUpon>ReviewResultsView.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Views\ReviewResultsView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Compile Include="Views\DiffView.xaml.cs">
       <DependentUpon>DiffView.xaml</DependentUpon>
     </Compile>

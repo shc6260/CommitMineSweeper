@@ -17,6 +17,9 @@
     Closing="Window_Closing"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    </Window.Resources>
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -129,7 +132,44 @@
                 </ListBox>
             </Grid>
 
-            <views:DiffView Grid.Column="2" DataContext="{Binding Diff}" />
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel
+                    Margin="0,0,0,6"
+                    HorizontalAlignment="Right"
+                    DataContext="{Binding ReviewResults}"
+                    Orientation="Horizontal"
+                    Visibility="{Binding HasItems, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Button
+                        Padding="8,3"
+                        Command="{Binding PreviousCommand}"
+                        Content="이전 리뷰 항목" />
+                    <TextBlock
+                        MinWidth="52"
+                        Margin="5,0"
+                        VerticalAlignment="Center"
+                        Text="{Binding Position}"
+                        TextAlignment="Center" />
+                    <Button
+                        Padding="8,3"
+                        Command="{Binding NextCommand}"
+                        Content="다음 리뷰 항목" />
+                </StackPanel>
+                <views:DiffView
+                    Grid.Row="1"
+                    DataContext="{Binding Diff}"
+                    ScrollRequest="{Binding Navigation.ScrollRequest}">
+                    <views:DiffView.Overlay>
+                        <views:ReviewResultsView
+                            MaxHeight="220"
+                            DataContext="{Binding DataContext.ReviewResults, RelativeSource={RelativeSource AncestorType=Window}}"
+                            Visibility="{Binding HasItems, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </views:DiffView.Overlay>
+                </views:DiffView>
+            </Grid>
 
             <StackPanel
                 Grid.Row="1"
