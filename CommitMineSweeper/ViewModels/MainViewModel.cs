@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -33,6 +34,8 @@ namespace CommitMineSweeper.ViewModels
         #endregion
 
         #region Fields
+
+        private const string ProjectFileExtension = ".csproj";
 
         private readonly SvnDiffService _svnDiffService = new SvnDiffService();
         private readonly LocalLogService _localLogService = new LocalLogService();
@@ -179,12 +182,46 @@ namespace CommitMineSweeper.ViewModels
         private RelayCommand _browseWorkingCopyCommand;
         public RelayCommand BrowseWorkingCopyCommand => _browseWorkingCopyCommand ??= new RelayCommand(BrowseWorkingCopy, () => CanChangeSelection);
 
+        private RelayCommand<CommitFileItem> _openFileCommand;
+        public RelayCommand<CommitFileItem> OpenFileCommand => _openFileCommand ??= new RelayCommand<CommitFileItem>(OpenFile, CanOpenFile);
+
         private RelayCommand _commitCommand;
         public RelayCommand CommitCommand => _commitCommand ??= new RelayCommand(CommitAsync, CanCommit);
 
         #endregion
 
         #region Helpers
+
+        private static bool CanOpenFile(CommitFileItem file) => File.Exists(file?.Path) && !IsProjectFile(file.Path);
+
+        private static bool IsProjectFile(string path) =>
+            path?.EndsWith(ProjectFileExtension, StringComparison.OrdinalIgnoreCase) == true;
+
+        private void OpenFile(CommitFileItem file)
+        {
+            if (file == null || IsProjectFile(file.Path))
+                return;
+
+            if (!CanOpenFile(file))
+            {
+                this.ShowOk("작업 복사본에서 파일을 찾을 수 없습니다." + Environment.NewLine + file.Path);
+                return;
+            }
+
+            try
+            {
+                using var process = Process.Start(new ProcessStartInfo
+                {
+                    FileName = file.Path,
+                    UseShellExecute = true,
+                    Verb = "open"
+                });
+            }
+            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
+            {
+                this.ShowOk("기본 앱으로 파일을 열 수 없습니다." + Environment.NewLine + ex.Message);
+            }
+        }
 
         private async void BrowseWorkingCopy()
         {

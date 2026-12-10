@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="clr-namespace:CommitMineSweeper.Controls"
     xmlns:viewmodels="clr-namespace:CommitMineSweeper.ViewModels"
     xmlns:views="clr-namespace:CommitMineSweeper.Views"
     Title="CommitMineSweeper"
@@ -104,14 +105,29 @@
                     Style="{StaticResource SectionTitleTextStyle}"
                     Text="변경 파일 · 체크한 항목을 리뷰 및 커밋" />
 
-                <ListBox
+                <controls:MineListBox
                     Grid.Row="1"
                     HorizontalContentAlignment="Stretch"
                     AutomationProperties.Name="커밋 대상 파일"
                     ItemsSource="{Binding Files}"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     SelectedItem="{Binding SelectedFile}">
-                    <ListBox.ItemTemplate>
+                    <controls:MineListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                            <Setter Property="ContextMenu">
+                                <Setter.Value>
+                                    <ContextMenu>
+                                        <MenuItem
+                                            Command="{Binding PlacementTarget.Tag.OpenFileCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                            CommandParameter="{Binding}"
+                                            Header="기본 앱으로 열기" />
+                                    </ContextMenu>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </controls:MineListBox.ItemContainerStyle>
+                    <controls:MineListBox.ItemTemplate>
                         <DataTemplate>
                             <DockPanel Margin="4">
                                 <CheckBox
@@ -128,8 +144,8 @@
                                     ToolTip="{Binding Path}" />
                             </DockPanel>
                         </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                    </controls:MineListBox.ItemTemplate>
+                </controls:MineListBox>
             </Grid>
 
             <Grid Grid.Column="2">

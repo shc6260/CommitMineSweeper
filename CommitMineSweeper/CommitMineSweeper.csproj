@@ -94,6 +94,7 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Compile Include="Helpers\DialogExtensions.cs" />
+    <Compile Include="Controls\MineListBox.cs" />
     <Compile Include="Helpers\ReviewProcessJob.cs" />
     <Compile Include="ViewModels\ReviewingViewModel.cs" />
     <Compile Include="Views\ReviewingWindow.xaml.cs">
