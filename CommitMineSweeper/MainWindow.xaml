@@ -65,12 +65,22 @@
                     Style="{StaticResource ReviewSecondaryButtonStyle}" />
             </StackPanel>
 
-            <TextBlock
+            <ComboBox
                 Grid.Row="1"
+                MinHeight="28"
+                Margin="0,0,12,0"
                 VerticalAlignment="Center"
-                Text="{Binding WorkingCopyPath, TargetNullValue='SVN 작업 복사본 미선택'}"
-                TextTrimming="CharacterEllipsis"
-                ToolTip="{Binding WorkingCopyPath}" />
+                AutomationProperties.Name="최근 작업 복사본"
+                IsEnabled="{Binding CanChangeSelection}"
+                ItemsSource="{Binding RecentWorkingCopyPaths}"
+                SelectedItem="{Binding SelectedWorkingCopyPath, Mode=TwoWay}"
+                ToolTip="{Binding SelectedWorkingCopyPath}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock MaxWidth="560" Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
 
             <Button
                 Grid.Row="1"
@@ -112,6 +122,15 @@
                     ItemsSource="{Binding Files}"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     SelectedItem="{Binding SelectedFile}">
+                    <controls:MineListBox.Style>
+                        <Style TargetType="controls:MineListBox">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLoadingWorkingCopy}" Value="True">
+                                    <Setter Property="IsEnabled" Value="False" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:MineListBox.Style>
                     <controls:MineListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
                             <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}" />

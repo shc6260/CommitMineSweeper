@@ -33,5 +33,13 @@ namespace CommitMineSweeper.Properties
             get { return (string)this["AiProvider"]; }
             set { this["AiProvider"] = value; }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string RecentWorkingCopyPaths
+        {
+            get { return (string)this["RecentWorkingCopyPaths"]; }
+            set { this["RecentWorkingCopyPaths"] = value; }
+        }
     }
 }

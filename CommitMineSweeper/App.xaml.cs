@@ -1,4 +1,6 @@
+using System.Linq;
 using System.Windows;
+using CommitMineSweeper.Services;
 using CommitMineSweeper.ViewModels;
 
 namespace CommitMineSweeper
@@ -19,8 +21,10 @@ namespace CommitMineSweeper
                 return;
             }
 
+            UserSettingsStore.Load();
+            var viewModel = new MainViewModel();
             var window = new MainWindow();
-            window.DataContext = new MainViewModel();
+            window.DataContext = viewModel;
             window.Show();
         }
     }

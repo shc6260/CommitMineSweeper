@@ -13,17 +13,10 @@ namespace CommitMineSweeper.ViewModels
 
         public AiSettingsViewModel()
         {
-            try
-            {
-                if (Enum.TryParse(Properties.Settings.Default.AiProvider, out AiProviderType provider) && Enum.IsDefined(typeof(AiProviderType), provider))
-                    _selectedAiProvider = provider;
-
+            if (UserSettingsStore.AiProviderLoadError == null)
                 TestConnection();
-            }
-            catch (Exception ex)
-            {
-                ConnectionDetail = "저장된 설정을 읽지 못했습니다. " + ex.Message;
-            }
+            else
+                ConnectionDetail = "저장된 설정을 읽지 못했습니다. " + UserSettingsStore.AiProviderLoadError;
         }
 
         #endregion
@@ -43,27 +36,24 @@ namespace CommitMineSweeper.ViewModels
 
         public AiProviderType[] AiProviders { get; } = new[] { AiProviderType.Codex, AiProviderType.Claude };
 
-        private AiProviderType _selectedAiProvider;
         public AiProviderType SelectedAiProvider
         {
-            get => _selectedAiProvider;
+            get => UserSettingsStore.AiProvider;
             set
             {
-                if (_selectedAiProvider == value || !CanChangeSelection || !Enum.IsDefined(typeof(AiProviderType), value))
+                if (SelectedAiProvider == value || !CanChangeSelection || !Enum.IsDefined(typeof(AiProviderType), value))
                     return;
                 try
                 {
-                    Properties.Settings.Default.AiProvider = value.ToString();
-                    Properties.Settings.Default.Save();
+                    UserSettingsStore.SaveAiProvider(value);
                 }
                 catch (Exception ex)
                 {
-                    Properties.Settings.Default.AiProvider = _selectedAiProvider.ToString();
                     this.ShowOk("AI 도구 선택을 저장하지 못했습니다." + Environment.NewLine + ex.Message);
                     OnPropertyChanged(nameof(SelectedAiProvider));
                     return;
                 }
-                SetProperty(ref _selectedAiProvider, value);
+                OnPropertyChanged(nameof(SelectedAiProvider));
                 OnPropertyChanged(nameof(AiConnectionStatus));
                 ConnectionState = "미확인";
                 ConnectionDetail = "연결 테스트를 실행하세요.";
