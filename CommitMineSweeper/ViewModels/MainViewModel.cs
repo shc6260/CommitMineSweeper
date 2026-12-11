@@ -370,7 +370,9 @@ namespace CommitMineSweeper.ViewModels
                     if (result.Failed)
                         throw new InvalidOperationException(result.Summary);
 
-                    var linesByPath = diffs.ToDictionary(item => item.Key, item => DiffLine.Parse(item.Value), StringComparer.OrdinalIgnoreCase);
+                    var linesByPath = await Task.Run(() => diffs.ToDictionary(item => item.Key,
+                        item => DiffSyntaxHighlighter.Parse(item.Key, item.Value), StringComparer.OrdinalIgnoreCase), cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
                     unmatched = new List<string>();
 
                     foreach (var finding in result.Findings)

@@ -2,6 +2,7 @@
     x:Class="CommitMineSweeper.Views.DiffView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:CommitMineSweeper.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:types="clr-namespace:CommitMineSweeper.Models.Type"
@@ -66,8 +67,8 @@
                     <TextBlock Margin="2" HorizontalAlignment="Right" Foreground="{StaticResource DiffMetadataBrush}" Text="{Binding OldLine}" />
                     <TextBlock Grid.Column="1" Margin="2" HorizontalAlignment="Right" Foreground="{StaticResource DiffMetadataBrush}" Text="{Binding NewLine}" />
                     <TextBlock Grid.Column="2" Margin="2" HorizontalAlignment="Center" FontWeight="SemiBold" Text="{Binding Sign}" />
-                    <TextBlock Grid.Column="3" Margin="4,2" FontFamily="Consolas"
-                               TextWrapping="Wrap" Text="{Binding Text}" />
+                    <controls:DiffCodeText Grid.Column="3" Margin="4,2" FontFamily="Consolas"
+                                           TextWrapping="Wrap" Code="{Binding Text}" Highlights="{Binding Highlights}" />
                 </Grid>
                 <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource ReviewFindingTemplate}" />
             </StackPanel>
@@ -87,7 +88,8 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Margin="2" HorizontalAlignment="Right" Foreground="{StaticResource DiffMetadataBrush}" Text="{Binding LineNumber}" />
                     <TextBlock Grid.Column="1" Margin="2" HorizontalAlignment="Center" FontWeight="SemiBold" Text="{Binding Sign}" />
-                    <TextBlock Grid.Column="2" Margin="4,2" FontFamily="Consolas" TextWrapping="Wrap" Text="{Binding Text}" />
+                    <controls:DiffCodeText Grid.Column="2" Margin="4,2" FontFamily="Consolas"
+                                           TextWrapping="Wrap" Code="{Binding Text}" Highlights="{Binding Highlights}" />
                 </Grid>
                 <ItemsControl Grid.Row="1" ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource ReviewFindingTemplate}" />
             </Grid>

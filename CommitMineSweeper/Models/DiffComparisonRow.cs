@@ -65,6 +65,7 @@ namespace CommitMineSweeper.Models
             LineNumber = side == DiffSideType.Old ? line.OldLine : line.NewLine;
             Sign = line.Sign;
             Text = line.Text;
+            Highlights = side == DiffSideType.Old ? line.OldHighlights : line.NewHighlights;
             Findings = line.Findings.Where(finding => finding.Side == side);
         }
 
@@ -72,6 +73,7 @@ namespace CommitMineSweeper.Models
         public int? LineNumber { get; }
         public string Sign { get; }
         public string Text { get; }
+        public IReadOnlyList<DiffSyntaxSpan> Highlights { get; }
         public IEnumerable<ReviewFinding> Findings { get; }
     }
 }

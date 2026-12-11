@@ -111,7 +111,7 @@ namespace CommitMineSweeper.ViewModels
             try
             {
                 if (_reviewedDiffs == null || !_reviewedDiffs.TryGetValue(path, out var lines))
-                    lines = await Task.Run(() => DiffLine.Parse(_svnDiffService.CreateDiff(path, workingCopyPath)));
+                    lines = await Task.Run(() => DiffSyntaxHighlighter.Parse(path, _svnDiffService.CreateDiff(path, workingCopyPath)));
 
                 if (version != _previewVersion)
                     return;

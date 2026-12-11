@@ -39,6 +39,9 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="ICSharpCode.AvalonEdit">
+      <HintPath>..\packages\AvalonEdit.6.3.1.120\lib\net462\ICSharpCode.AvalonEdit.dll</HintPath>
+    </Reference>
     <Reference Include="CommunityToolkit.Mvvm, Version=8.4.0.0, Culture=neutral, PublicKeyToken=4aff67a105548ee2, processorArchitecture=MSIL">
       <HintPath>..\packages\CommunityToolkit.Mvvm.8.4.2\lib\netstandard2.0\CommunityToolkit.Mvvm.dll</HintPath>
     </Reference>
@@ -96,6 +99,7 @@
     </ApplicationDefinition>
     <Compile Include="Helpers\DialogExtensions.cs" />
     <Compile Include="Controls\MineListBox.cs" />
+    <Compile Include="Controls\DiffCodeText.cs" />
     <Compile Include="Helpers\ReviewProcessJob.cs" />
     <Compile Include="ViewModels\ReviewingViewModel.cs" />
     <Compile Include="Views\ProgressWindow.xaml.cs">
@@ -131,6 +135,8 @@
     <Compile Include="Models\CommitFileItem.cs" />
     <Compile Include="Models\Type\CommitDecisionType.cs" />
     <Compile Include="Models\DiffLine.cs" />
+    <Compile Include="Models\DiffSyntaxSpan.cs" />
+    <Compile Include="Models\Type\DiffSyntaxKindType.cs" />
     <Compile Include="Models\DiffComparisonRow.cs" />
     <Compile Include="Models\Type\DiffSideType.cs" />
     <Compile Include="Models\Type\ReviewFindingKindType.cs" />
@@ -155,6 +161,7 @@
     <Compile Include="Helpers\MessageExtensions.cs" />
     <Compile Include="Services\LocalLogService.cs" />
     <Compile Include="Services\SvnDiffService.cs" />
+    <Compile Include="Services\DiffSyntaxHighlighter.cs" />
     <Compile Include="Services\SvnCommitService.cs" />
     <Compile Include="Services\UserSettingsStore.cs" />
     <Compile Include="Views\MessageWindow.xaml.cs">

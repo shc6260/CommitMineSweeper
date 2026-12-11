@@ -15,6 +15,9 @@ namespace CommitMineSweeper.Models
         public int? OldLine { get; private set; }
 
         public int? NewLine { get; private set; }
+        internal IReadOnlyList<DiffSyntaxSpan> OldHighlights { get; set; }
+        internal IReadOnlyList<DiffSyntaxSpan> NewHighlights { get; set; }
+        public IReadOnlyList<DiffSyntaxSpan> Highlights => NewLine.HasValue ? NewHighlights : OldHighlights;
 
         public IList<ReviewFinding> Findings { get; } = new List<ReviewFinding>();
 
@@ -28,7 +31,9 @@ namespace CommitMineSweeper.Models
                 Text = Text,
                 Sign = Sign,
                 OldLine = OldLine,
-                NewLine = NewLine
+                NewLine = NewLine,
+                OldHighlights = OldHighlights,
+                NewHighlights = NewHighlights
             };
         }
 

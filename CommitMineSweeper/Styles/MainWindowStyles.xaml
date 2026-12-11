@@ -18,6 +18,14 @@
     <Color x:Key="DiffContextColor">#F3F5F7</Color>
     <Color x:Key="DiffAddedColor">#E4F3EA</Color>
     <Color x:Key="DiffRemovedColor">#FBECEF</Color>
+    <Color x:Key="DiffSyntaxKeywordColor">#214DB0</Color>
+    <Color x:Key="DiffSyntaxTypeColor">#0B6559</Color>
+    <Color x:Key="DiffSyntaxMethodColor">#74520C</Color>
+    <Color x:Key="DiffSyntaxVariableColor">#15596E</Color>
+    <Color x:Key="DiffSyntaxStringColor">#9E3524</Color>
+    <Color x:Key="DiffSyntaxCommentColor">#41642B</Color>
+    <Color x:Key="DiffSyntaxLiteralColor">#773D8B</Color>
+    <Color x:Key="DiffSyntaxPunctuationColor">#596474</Color>
     <Color x:Key="ReviewIssueLabelColor">#874C06</Color>
     <Color x:Key="ReviewIssueBadgeColor">#FFF1D9</Color>
     <Color x:Key="ReviewQuestionLabelColor">#245BA7</Color>
@@ -44,6 +52,14 @@
     <SolidColorBrush x:Key="DiffContextBrush" Color="{StaticResource DiffContextColor}" />
     <SolidColorBrush x:Key="DiffAddedBrush" Color="{StaticResource DiffAddedColor}" />
     <SolidColorBrush x:Key="DiffRemovedBrush" Color="{StaticResource DiffRemovedColor}" />
+    <SolidColorBrush x:Key="DiffSyntaxKeywordBrush" Color="{StaticResource DiffSyntaxKeywordColor}" />
+    <SolidColorBrush x:Key="DiffSyntaxTypeBrush" Color="{StaticResource DiffSyntaxTypeColor}" />
+    <SolidColorBrush x:Key="DiffSyntaxMethodBrush" Color="{StaticResource DiffSyntaxMethodColor}" />
+    <SolidColorBrush x:Key="DiffSyntaxVariableBrush" Color="{StaticResource DiffSyntaxVariableColor}" />
+    <SolidColorBrush x:Key="DiffSyntaxStringBrush" Color="{StaticResource DiffSyntaxStringColor}" />
+    <SolidColorBrush x:Key="DiffSyntaxCommentBrush" Color="{StaticResource DiffSyntaxCommentColor}" />
+    <SolidColorBrush x:Key="DiffSyntaxLiteralBrush" Color="{StaticResource DiffSyntaxLiteralColor}" />
+    <SolidColorBrush x:Key="DiffSyntaxPunctuationBrush" Color="{StaticResource DiffSyntaxPunctuationColor}" />
     <SolidColorBrush x:Key="ReviewIssueLabelBrush" Color="{StaticResource ReviewIssueLabelColor}" />
     <SolidColorBrush x:Key="ReviewIssueBadgeBrush" Color="{StaticResource ReviewIssueBadgeColor}" />
     <SolidColorBrush x:Key="ReviewQuestionLabelBrush" Color="{StaticResource ReviewQuestionLabelColor}" />
