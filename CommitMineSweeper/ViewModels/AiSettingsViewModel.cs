@@ -1,6 +1,5 @@
 using System;
 using System.Threading;
-using CommitMineSweeper.Helpers;
 using CommitMineSweeper.Models.Type;
 using CommitMineSweeper.Services;
 using CommunityToolkit.Mvvm.Input;
@@ -43,16 +42,7 @@ namespace CommitMineSweeper.ViewModels
             {
                 if (SelectedAiProvider == value || !CanChangeSelection || !Enum.IsDefined(typeof(AiProviderType), value))
                     return;
-                try
-                {
-                    UserSettingsStore.SaveAiProvider(value);
-                }
-                catch (Exception ex)
-                {
-                    this.ShowOk("AI 도구 선택을 저장하지 못했습니다." + Environment.NewLine + ex.Message);
-                    OnPropertyChanged(nameof(SelectedAiProvider));
-                    return;
-                }
+                UserSettingsStore.AiProvider = value;
                 OnPropertyChanged(nameof(SelectedAiProvider));
                 OnPropertyChanged(nameof(AiConnectionStatus));
                 ConnectionState = "미확인";

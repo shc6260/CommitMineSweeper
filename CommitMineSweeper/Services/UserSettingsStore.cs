@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Configuration;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using CommitMineSweeper.Models.Type;
@@ -12,8 +13,10 @@ namespace CommitMineSweeper.Services
     {
         private const int MaxRecentWorkingCopies = 10;
         private static readonly ObservableCollection<string> _recentWorkingCopyPaths = new ObservableCollection<string>();
+        private static bool _isLoaded;
 
-        internal static AiProviderType AiProvider { get; private set; } = AiProviderType.Codex;
+        internal static AiProviderType AiProvider { get; set; } = AiProviderType.Codex;
+        internal static bool IsSideBySideDiff { get; set; }
         internal static ReadOnlyObservableCollection<string> RecentWorkingCopyPaths { get; } =
             new ReadOnlyObservableCollection<string>(_recentWorkingCopyPaths);
         internal static string AiProviderLoadError { get; private set; }
@@ -22,6 +25,7 @@ namespace CommitMineSweeper.Services
         internal static void Load()
         {
             AiProvider = AiProviderType.Codex;
+            IsSideBySideDiff = false;
             _recentWorkingCopyPaths.Clear();
             AiProviderLoadError = null;
             HasRecentWorkingCopyLoadError = false;
@@ -49,22 +53,35 @@ namespace CommitMineSweeper.Services
             {
                 HasRecentWorkingCopyLoadError = true;
             }
-        }
 
-        internal static void SaveAiProvider(AiProviderType provider)
-        {
-            var settings = Properties.Settings.Default;
-            var previous = settings.AiProvider;
-            settings.AiProvider = provider.ToString();
             try
             {
-                settings.Save();
-                AiProvider = provider;
+                IsSideBySideDiff = Properties.Settings.Default.IsSideBySideDiff;
             }
-            catch
+            catch (Exception ex) when (IsSettingsAccessError(ex))
             {
-                settings.AiProvider = previous;
-                throw;
+                Trace.TraceWarning("Could not load the diff view mode: {0}", ex.Message);
+            }
+
+            _isLoaded = true;
+        }
+
+        internal static void Save()
+        {
+            if (!_isLoaded)
+                return;
+
+            try
+            {
+                var settings = Properties.Settings.Default;
+                settings.AiProvider = AiProvider.ToString();
+                settings.RecentWorkingCopyPaths = JsonConvert.SerializeObject(RecentWorkingCopyPaths);
+                settings.IsSideBySideDiff = IsSideBySideDiff;
+                settings.Save();
+            }
+            catch (Exception ex) when (IsSettingsAccessError(ex))
+            {
+                Trace.TraceWarning("Could not save user settings: {0}", ex.Message);
             }
         }
 
@@ -77,11 +94,11 @@ namespace CommitMineSweeper.Services
             return FindRecentWorkingCopyPath(fullPath) ?? fullPath;
         }
 
-        internal static bool TryRememberWorkingCopy(string path)
+        internal static void RememberWorkingCopy(string path)
         {
             var index = _recentWorkingCopyPaths.IndexOf(FindRecentWorkingCopyPath(path) ?? path);
             if (index == 0)
-                return true;
+                return;
 
             if (index > 0)
                 _recentWorkingCopyPaths.Move(index, 0);
@@ -90,17 +107,6 @@ namespace CommitMineSweeper.Services
 
             if (_recentWorkingCopyPaths.Count > MaxRecentWorkingCopies)
                 _recentWorkingCopyPaths.RemoveAt(MaxRecentWorkingCopies);
-
-            try
-            {
-                Properties.Settings.Default.RecentWorkingCopyPaths = JsonConvert.SerializeObject(RecentWorkingCopyPaths);
-                Properties.Settings.Default.Save();
-                return true;
-            }
-            catch (Exception ex) when (IsSettingsAccessError(ex))
-            {
-                return false;
-            }
         }
 
         private static bool IsSettingsAccessError(Exception exception)

@@ -41,5 +41,13 @@ namespace CommitMineSweeper.Properties
             get { return (string)this["RecentWorkingCopyPaths"]; }
             set { this["RecentWorkingCopyPaths"] = value; }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool IsSideBySideDiff
+        {
+            get { return (bool)this["IsSideBySideDiff"]; }
+            set { this["IsSideBySideDiff"] = value; }
+        }
     }
 }

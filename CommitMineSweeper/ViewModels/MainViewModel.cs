@@ -299,8 +299,7 @@ namespace CommitMineSweeper.ViewModels
                 StatusMessage = Files.Count == 0 ? "이 작업 복사본에 리뷰할 변경 파일이 없습니다." :
                     $"변경 파일 {Files.Count}개를 불러왔습니다.";
 
-                if (!UserSettingsStore.TryRememberWorkingCopy(path))
-                    StatusMessage += " 최근 폴더 목록을 저장하지 못했습니다.";
+                UserSettingsStore.RememberWorkingCopy(path);
             }
             catch (Exception ex)
             {

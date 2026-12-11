@@ -14,6 +14,7 @@ namespace CommitMineSweeper.ViewModels
         public DiffViewModel(SvnDiffService svnDiffService)
         {
             _svnDiffService = svnDiffService ?? throw new ArgumentNullException(nameof(svnDiffService));
+            _isSideBySideDiff = UserSettingsStore.IsSideBySideDiff;
         }
 
         #endregion
@@ -63,7 +64,11 @@ namespace CommitMineSweeper.ViewModels
         public bool IsSideBySideDiff
         {
             get => _isSideBySideDiff;
-            set => SetProperty(ref _isSideBySideDiff, value);
+            set
+            {
+                if (SetProperty(ref _isSideBySideDiff, value))
+                    UserSettingsStore.IsSideBySideDiff = value;
+            }
         }
 
         private string _diffStatus = "커밋 대상 파일이 없습니다.";
