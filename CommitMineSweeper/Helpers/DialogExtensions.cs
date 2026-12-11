@@ -4,6 +4,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using CommitMineSweeper.Models;
 using CommitMineSweeper.ViewModels;
 using CommitMineSweeper.Views;
@@ -33,6 +34,37 @@ namespace CommitMineSweeper.Helpers
             };
 
             return dialog.ShowDialog() == true ? viewModel.Message : null;
+        }
+
+        internal static async Task<T> ShowProgressAsync<T>(this ViewModelBase ownerViewModel, string message, Func<T> work)
+        {
+            // Initial folder selection can occur before the main window has been shown.
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            var owner = ownerViewModel.FindOwner();
+            var dialog = new ProgressWindow
+            {
+                DataContext = message,
+                Owner = owner?.IsVisible == true ? owner : null,
+                WindowStartupLocation = owner?.IsVisible == true ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen
+            };
+
+            Task<T> workTask = null;
+            var canClose = false;
+            dialog.Closing += (_, args) => args.Cancel = !canClose;
+            dialog.ContentRendered += async (_, __) =>
+            {
+                if (workTask != null)
+                    return;
+
+                workTask = Task.Run(work);
+                // Close before propagating any worker exception to the caller.
+                await Task.WhenAny(workTask);
+                canClose = true;
+                dialog.Close();
+            };
+
+            dialog.ShowDialog();
+            return await (workTask ?? throw new InvalidOperationException("The progress window closed before the operation started."));
         }
 
         internal static async Task<ReviewingResult> ShowReviewingAsync(this ViewModelBase viewModel, Func<IProgress<ReviewProgressUpdate>, CancellationToken, Task> asyncWork)

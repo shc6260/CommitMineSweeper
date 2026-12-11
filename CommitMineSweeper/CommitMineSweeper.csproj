@@ -98,6 +98,9 @@
     <Compile Include="Controls\MineListBox.cs" />
     <Compile Include="Helpers\ReviewProcessJob.cs" />
     <Compile Include="ViewModels\ReviewingViewModel.cs" />
+    <Compile Include="Views\ProgressWindow.xaml.cs">
+      <DependentUpon>ProgressWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\ReviewingWindow.xaml.cs">
       <DependentUpon>ReviewingWindow.xaml</DependentUpon>
     </Compile>
@@ -188,6 +191,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Compile Include="ViewModels\ViewModelBase.cs" />
+    <Page Include="Views\ProgressWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Views\ReviewingWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>

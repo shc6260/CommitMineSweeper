@@ -275,7 +275,7 @@ namespace CommitMineSweeper.ViewModels
             try
             {
                 path = UserSettingsStore.ResolveWorkingCopyPath(path);
-                var files = await Task.Run(() => _svnDiffService.GetChangedFiles(path));
+                var files = await RunInProgressAsync(StatusMessage, () => _svnDiffService.GetChangedFiles(path));
                 SelectedFile = null;
                 ResetReview();
 
@@ -476,7 +476,7 @@ namespace CommitMineSweeper.ViewModels
             try
             {
                 var paths = selected.Select(file => file.Path).ToArray();
-                var output = await Task.Run(() => _svnCommitService.Commit(directory, paths, message));
+                var output = await RunInProgressAsync(StatusMessage, () => _svnCommitService.Commit(directory, paths, message));
 
                 _commitMessageDraft = null;
                 ResetReview();
