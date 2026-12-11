@@ -18,6 +18,10 @@
     <Color x:Key="DiffContextColor">#F3F5F7</Color>
     <Color x:Key="DiffAddedColor">#E4F3EA</Color>
     <Color x:Key="DiffRemovedColor">#FBECEF</Color>
+    <Color x:Key="ReviewIssueLabelColor">#874C06</Color>
+    <Color x:Key="ReviewIssueBadgeColor">#FFF1D9</Color>
+    <Color x:Key="ReviewQuestionLabelColor">#245BA7</Color>
+    <Color x:Key="ReviewQuestionBadgeColor">#E9F2FE</Color>
     <Color x:Key="AiConnectionUncheckedColor">#808080</Color>
     <Color x:Key="AiConnectionCheckingColor">#B7791F</Color>
     <Color x:Key="AiConnectionConnectedColor">#27864A</Color>
@@ -40,6 +44,10 @@
     <SolidColorBrush x:Key="DiffContextBrush" Color="{StaticResource DiffContextColor}" />
     <SolidColorBrush x:Key="DiffAddedBrush" Color="{StaticResource DiffAddedColor}" />
     <SolidColorBrush x:Key="DiffRemovedBrush" Color="{StaticResource DiffRemovedColor}" />
+    <SolidColorBrush x:Key="ReviewIssueLabelBrush" Color="{StaticResource ReviewIssueLabelColor}" />
+    <SolidColorBrush x:Key="ReviewIssueBadgeBrush" Color="{StaticResource ReviewIssueBadgeColor}" />
+    <SolidColorBrush x:Key="ReviewQuestionLabelBrush" Color="{StaticResource ReviewQuestionLabelColor}" />
+    <SolidColorBrush x:Key="ReviewQuestionBadgeBrush" Color="{StaticResource ReviewQuestionBadgeColor}" />
     <SolidColorBrush x:Key="AiConnectionUncheckedBrush" Color="{StaticResource AiConnectionUncheckedColor}" />
     <SolidColorBrush x:Key="AiConnectionCheckingBrush" Color="{StaticResource AiConnectionCheckingColor}" />
     <SolidColorBrush x:Key="AiConnectionConnectedBrush" Color="{StaticResource AiConnectionConnectedColor}" />
