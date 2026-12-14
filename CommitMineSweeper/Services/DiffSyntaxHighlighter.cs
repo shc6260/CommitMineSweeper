@@ -14,6 +14,9 @@ namespace CommitMineSweeper.Services
         private const string Identifier = @"@?[_\p{L}][\p{L}\p{Nd}_]*";
         private static readonly Lazy<HighlightingRuleSet> CSharpRules = new Lazy<HighlightingRuleSet>(CreateCSharpRules);
 
+        /// <summary>
+        /// diff를 파싱하고 C# 파일에만 구문 강조 범위를 추가합니다.
+        /// </summary>
         internal static IList<DiffLine> Parse(string path, string diff)
         {
             var lines = DiffLine.Parse(diff);
@@ -25,6 +28,9 @@ namespace CommitMineSweeper.Services
             return lines;
         }
 
+        /// <summary>
+        /// 변경 전이나 변경 후 한쪽에 대해 연속된 줄씩 구문 강조를 처리합니다.
+        /// </summary>
         private static void HighlightSide(IEnumerable<DiffLine> lines, bool oldSide)
         {
             var group = new List<DiffLine>();
@@ -47,6 +53,9 @@ namespace CommitMineSweeper.Services
             HighlightGroup(group, oldSide);
         }
 
+        /// <summary>
+        /// 연속된 코드 줄의 강조 위치와 길이를 각 diff 줄에 저장합니다.
+        /// </summary>
         private static void HighlightGroup(IList<DiffLine> lines, bool oldSide)
         {
             if (lines.Count == 0)
@@ -76,6 +85,9 @@ namespace CommitMineSweeper.Services
             }
         }
 
+        /// <summary>
+        /// AvalonEdit에서 사용할 C# 구문 강조 규칙을 구성합니다.
+        /// </summary>
         private static HighlightingRuleSet CreateCSharpRules()
         {
             var builtIn = HighlightingManager.Instance.GetDefinitionByExtension(".cs").MainRuleSet;
@@ -94,6 +106,9 @@ namespace CommitMineSweeper.Services
             return rules;
         }
 
+        /// <summary>
+        /// 정규식과 강조 종류를 연결해 규칙에 추가합니다.
+        /// </summary>
         private static void AddRule(HighlightingRuleSet rules, DiffSyntaxKindType kind, string pattern)
         {
             rules.Rules.Add(new HighlightingRule
@@ -103,6 +118,9 @@ namespace CommitMineSweeper.Services
             });
         }
 
+        /// <summary>
+        /// 강조 규칙 이름을 내부 강조 타입으로 변환합니다.
+        /// </summary>
         private static DiffSyntaxKindType? GetKind(string name)
         {
             return name switch

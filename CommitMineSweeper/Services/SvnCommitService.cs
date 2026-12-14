@@ -21,6 +21,9 @@ namespace CommitMineSweeper.Services
         private const int MaxCommandArgumentLength = 30000;
         private const int CommitTimeoutMilliseconds = 120000;
 
+        /// <summary>
+        /// 대상 경로를 검증하고 필요한 상위 추가 폴더를 포함해 SVN 커밋을 실행합니다.
+        /// </summary>
         public string Commit(string workingDirectory, IEnumerable<string> paths, string message)
         {
             if (string.IsNullOrWhiteSpace(message))
@@ -32,8 +35,7 @@ namespace CommitMineSweeper.Services
             if (targets.Length == 0)
                 throw new ArgumentException("커밋할 파일을 선택하세요.", nameof(paths));
 
-            var changed = new HashSet<string>(new SvnDiffService().GetChangedFiles(directory)
-                .Select(file => file.Path), StringComparer.OrdinalIgnoreCase);
+            var changed = new HashSet<string>(new SvnDiffService().GetChangedFilePaths(directory), StringComparer.OrdinalIgnoreCase);
             foreach (var target in targets)
             {
                 if (!changed.Contains(target))
@@ -88,6 +90,9 @@ namespace CommitMineSweeper.Services
             }
         }
 
+        /// <summary>
+        /// SVN이 파일명 속 기호를 리비전 구분자로 처리하지 않도록 경로를 인용합니다.
+        /// </summary>
         private static string QuoteTarget(string path) =>
             SvnDiffService.Quote(path.Contains(PegSeparator) ? path + PegSeparator : path);
     }

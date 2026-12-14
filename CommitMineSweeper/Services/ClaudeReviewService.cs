@@ -14,6 +14,9 @@ namespace CommitMineSweeper.Services
 {
     internal sealed class ClaudeReviewService : AiReviewService
     {
+        /// <summary>
+        /// Claude CLI를 실행해 진행 메시지와 최종 응답을 읽습니다.
+        /// </summary>
         protected override async Task<string> ExecuteAsync(string prompt, string directory, bool connectionTest,
             IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
         {
@@ -69,6 +72,9 @@ namespace CommitMineSweeper.Services
             return response.Text;
         }
 
+        /// <summary>
+        /// UTF-8로 Claude CLI 표준 입력에 프롬프트를 전달합니다.
+        /// </summary>
         private static async Task WritePromptAsync(StreamWriter input, string prompt)
         {
             using (input)
@@ -77,10 +83,19 @@ namespace CommitMineSweeper.Services
 
         private sealed class Response
         {
+            /// <summary>
+            /// Claude가 반환한 최종 응답입니다.
+            /// </summary>
             internal string Text;
+            /// <summary>
+            /// Claude 응답에서 확인한 오류 상세입니다.
+            /// </summary>
             internal string Error;
         }
 
+        /// <summary>
+        /// Claude의 스트리밍 JSON에서 진행 정보와 최종 응답을 읽습니다.
+        /// </summary>
         private static async Task<Response> ReadResponseAsync(TextReader reader, IProgress<ReviewProgressUpdate> progress)
         {
             var response = new Response();
@@ -113,6 +128,9 @@ namespace CommitMineSweeper.Services
             return response;
         }
 
+        /// <summary>
+        /// 실행할 Claude CLI 경로를 찾습니다.
+        /// </summary>
         private static string FindCommandPath()
         {
             var configured = Environment.GetEnvironmentVariable("CLAUDE_CLI_PATH");

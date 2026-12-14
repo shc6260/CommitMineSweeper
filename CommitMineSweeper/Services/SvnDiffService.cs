@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using System.Threading;
 using CommitMineSweeper.Helpers;
 using System.Xml.Linq;
-using CommitMineSweeper.Models;
 
 namespace CommitMineSweeper.Services
 {
@@ -45,7 +44,10 @@ namespace CommitMineSweeper.Services
         private const int DefaultTimeoutMilliseconds = 30000;
         private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
 
-        public IList<CommitFileItem> GetChangedFiles(string workingDirectory)
+        /// <summary>
+        /// SVN 상태에서 리뷰할 변경 파일의 경로를 추출합니다.
+        /// </summary>
+        public IReadOnlyList<string> GetChangedFilePaths(string workingDirectory)
         {
             var directory = Path.GetFullPath(workingDirectory);
             if (!Directory.Exists(directory))
@@ -59,10 +61,12 @@ namespace CommitMineSweeper.Services
                 .Where(path => !string.IsNullOrWhiteSpace(path))
                 .Select(path => Path.GetFullPath(Path.Combine(directory, path)))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(path => new CommitFileItem { Path = path })
-                .ToList();
+                .ToArray();
         }
 
+        /// <summary>
+        /// SVN 상태 항목이 리뷰할 변경에 해당하는지 확인합니다.
+        /// </summary>
         private static bool IsChanged(XElement entry)
         {
             var status = entry.Element(WorkingCopyStatusElementName);
@@ -73,6 +77,9 @@ namespace CommitMineSweeper.Services
                    (item == NormalStatus && (properties == ModifiedStatus || properties == ConflictedStatus));
         }
 
+        /// <summary>
+        /// 지정한 파일의 SVN diff를 가져옵니다.
+        /// </summary>
         public string CreateDiff(string path, string workingDirectory, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(path))
@@ -85,6 +92,9 @@ namespace CommitMineSweeper.Services
             return RunSvn(arguments, workingDirectory, cancellationToken: cancellationToken);
         }
 
+        /// <summary>
+        /// SVN CLI를 실행하고 출력과 종료 상태를 처리합니다.
+        /// </summary>
         internal static string RunSvn(string arguments, string workingDirectory, Encoding outputEncoding = null,
             int timeoutMilliseconds = DefaultTimeoutMilliseconds, CancellationToken cancellationToken = default)
         {
@@ -142,6 +152,9 @@ namespace CommitMineSweeper.Services
             }
         }
 
+        /// <summary>
+        /// SVN diff의 표준 출력 바이트를 읽고 문자열로 변환합니다.
+        /// </summary>
         private static async Task<string> ReadDiffOutputAsync(Stream stream)
         {
             using (var buffer = new MemoryStream())
@@ -151,6 +164,9 @@ namespace CommitMineSweeper.Services
             }
         }
 
+        /// <summary>
+        /// 표준 출력 바이트에 맞는 인코딩으로 SVN diff를 해석합니다.
+        /// </summary>
         private static string DecodeDiff(byte[] bytes)
         {
             var offset = bytes.Length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf ? 3 : 0;
@@ -164,6 +180,9 @@ namespace CommitMineSweeper.Services
             }
         }
 
+        /// <summary>
+        /// 설정값, PATH, 설치 폴더에서 SVN CLI를 검색합니다.
+        /// </summary>
         private static string FindSvnPath()
         {
             var configured = Environment.GetEnvironmentVariable(SvnExecutablePathVariable);
@@ -196,6 +215,9 @@ namespace CommitMineSweeper.Services
             return SvnExecutableName;
         }
 
+        /// <summary>
+        /// SVN CLI에 넘길 값에 큰따옴표를 붙입니다.
+        /// </summary>
         internal static string Quote(string value)
         {
             return "\"" + value.Replace("\"", "\\\"") + "\"";

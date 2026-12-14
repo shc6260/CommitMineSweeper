@@ -53,6 +53,9 @@ namespace CommitMineSweeper.Services
         private const string ExitCodeField = "exit_code";
         private const string IdField = "id";
 
+        /// <summary>
+        /// Codex 리뷰에 사용할 임시 파일을 준비하고 최종 결과를 읽습니다.
+        /// </summary>
         protected override async Task<string> ExecuteAsync(string prompt, string workingCopyPath, bool connectionTest,
             IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
         {
@@ -64,6 +67,9 @@ namespace CommitMineSweeper.Services
             return File.Exists(outputPath) ? File.ReadAllText(outputPath, Encoding.UTF8) : string.Empty;
         }
 
+        /// <summary>
+        /// Codex 프로세스를 실행하고 출력, 취소, 종료 상태를 처리합니다.
+        /// </summary>
         private static async Task RunCodexAsync(string promptPath, string outputPath, string workingCopyPath,
             IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
         {
@@ -116,6 +122,9 @@ namespace CommitMineSweeper.Services
             }
         }
 
+        /// <summary>
+        /// Codex JSON 이벤트에서 진행 상태를 보고하고 출력 내용을 수집합니다.
+        /// </summary>
         private static async Task<string> ReadProgressAsync(TextReader output, IProgress<ReviewProgressUpdate> progress)
         {
             string line, error = null, pendingMessage = null;
@@ -177,6 +186,9 @@ namespace CommitMineSweeper.Services
             return error;
         }
 
+        /// <summary>
+        /// 설정과 설치 위치를 확인해 실행할 Codex CLI를 찾습니다.
+        /// </summary>
         private static string FindCodexCommandPath()
         {
             var configured = Environment.GetEnvironmentVariable(CodexCliPathVariable);
@@ -206,6 +218,9 @@ namespace CommitMineSweeper.Services
             throw new AiConnectionException(AiConnectionFailureType.CliNotFound, "Codex CLI 실행 파일을 찾을 수 없습니다.");
         }
 
+        /// <summary>
+        /// Codex 데스크톱 앱 설치 폴더에서 CLI를 찾습니다.
+        /// </summary>
         private static string FindDesktopCodexExe()
         {
             var binRoot = Path.Combine(
@@ -233,6 +248,9 @@ namespace CommitMineSweeper.Services
             return newest;
         }
 
+        /// <summary>
+        /// 작업 폴더와 결과 파일을 포함해 Codex 실행 인자를 구성합니다.
+        /// </summary>
         private static string BuildCodexArguments(string outputPath, string workingCopyPath)
         {
             var builder = new StringBuilder();
@@ -251,6 +269,9 @@ namespace CommitMineSweeper.Services
             return builder.ToString();
         }
 
+        /// <summary>
+        /// Codex 리뷰 결과를 받을 임시 파일 경로를 만듭니다.
+        /// </summary>
         private static string CreateOutputPath()
         {
             var dir = Path.Combine(
@@ -262,6 +283,9 @@ namespace CommitMineSweeper.Services
             return Path.Combine(dir, ReviewFilePrefix + DateTime.Now.ToString(ReviewFileTimestampFormat) + ReviewFileExtension);
         }
 
+        /// <summary>
+        /// Codex에 전달할 프롬프트의 임시 파일 경로를 만듭니다.
+        /// </summary>
         private static string CreatePromptPath()
         {
             var dir = Path.Combine(
@@ -273,11 +297,17 @@ namespace CommitMineSweeper.Services
             return Path.Combine(dir, PromptFilePrefix + DateTime.Now.ToString(ReviewFileTimestampFormat) + ReviewFileExtension);
         }
 
+        /// <summary>
+        /// 프로세스 인자에 넣을 값을 큰따옴표로 감쌉니다.
+        /// </summary>
         private static string Quote(string value)
         {
             return "\"" + value.Replace("\"", "\\\"") + "\"";
         }
 
+        /// <summary>
+        /// cmd를 통해 전달할 값을 인자 형식에 맞게 감쌉니다.
+        /// </summary>
         private static string QuoteForCmd(string value)
         {
             return "\"" + value + "\"";

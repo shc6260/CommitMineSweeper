@@ -10,6 +10,9 @@ namespace CommitMineSweeper.Controls
     /// </summary>
     public class MineListBox : ListBox
     {
+        /// <summary>
+        /// 우클릭 메뉴를 열 때 대상 행의 명령 실행 가능 여부를 다시 확인합니다.
+        /// </summary>
         protected override void OnContextMenuOpening(ContextMenuEventArgs e)
         {
             base.OnContextMenuOpening(e);

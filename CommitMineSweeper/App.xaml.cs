@@ -9,6 +9,9 @@ namespace CommitMineSweeper
     /// </summary>
     public partial class App : Application
     {
+        /// <summary>
+        /// 사용자 설정을 불러오고 메인 화면을 시작합니다.
+        /// </summary>
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
@@ -27,6 +30,9 @@ namespace CommitMineSweeper
             window.Show();
         }
 
+        /// <summary>
+        /// 앱이 종료되기 전에 사용자 설정을 저장합니다.
+        /// </summary>
         protected override void OnExit(ExitEventArgs e)
         {
             UserSettingsStore.Save();

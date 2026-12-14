@@ -10,6 +10,9 @@ namespace CommitMineSweeper.Models.Type
 
     internal static class DiffSideTypeExtensions
     {
+        /// <summary>
+        /// 리뷰 응답의 비교 방향 문자열을 내부 타입으로 변환합니다.
+        /// </summary>
         public static DiffSideType ToDiffSideType(this string value)
         {
             return value switch

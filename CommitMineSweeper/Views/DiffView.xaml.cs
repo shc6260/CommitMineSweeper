@@ -13,9 +13,13 @@ namespace CommitMineSweeper.Views
         public static readonly DependencyProperty OverlayProperty = DependencyProperty.Register(
             nameof(Overlay), typeof(UIElement), typeof(DiffView));
 
+        /// <summary>
+        /// 비교 화면 위에 표시할 오버레이입니다.
+        /// </summary>
         public UIElement Overlay
         {
             get => (UIElement)GetValue(OverlayProperty);
+
             set => SetValue(OverlayProperty, value);
         }
 
@@ -23,9 +27,13 @@ namespace CommitMineSweeper.Views
             nameof(ScrollRequest), typeof(DiffScrollRequest), typeof(DiffView),
             new PropertyMetadata(null, (view, _) => ((DiffView)view).QueueScroll()));
 
+        /// <summary>
+        /// 비교 목록에서 처리할 줄 이동 요청입니다.
+        /// </summary>
         public DiffScrollRequest ScrollRequest
         {
             get => (DiffScrollRequest)GetValue(ScrollRequestProperty);
+
             set => SetValue(ScrollRequestProperty, value);
         }
 
@@ -37,6 +45,9 @@ namespace CommitMineSweeper.Views
             DiffList.ItemContainerGenerator.ItemsChanged += (_, __) => QueueScroll();
         }
 
+        /// <summary>
+        /// 화면이 준비된 뒤 해당 줄을 찾아 스크롤합니다.
+        /// </summary>
         private void QueueScroll()
         {
             if (_scrollQueued)
@@ -53,6 +64,9 @@ namespace CommitMineSweeper.Views
             }));
         }
 
+        /// <summary>
+        /// 비교 모드에 맞는 스크롤 대상 행을 찾습니다.
+        /// </summary>
         private object FindDisplayRow(DiffScrollRequest request)
         {
             if (request == null)

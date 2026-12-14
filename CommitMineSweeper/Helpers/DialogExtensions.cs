@@ -13,6 +13,9 @@ namespace CommitMineSweeper.Helpers
 {
     public static class DialogExtensions
     {
+        /// <summary>
+        /// 메인 ViewModel의 소유 창을 기준으로 AI 설정을 엽니다.
+        /// </summary>
         internal static void ShowAiSettings(this ViewModelBase ownerViewModel, AiSettingsViewModel viewModel)
         {
             var dialog = new AiSettingsWindow
@@ -24,6 +27,9 @@ namespace CommitMineSweeper.Helpers
             dialog.ShowDialog();
         }
 
+        /// <summary>
+        /// 메시지 팝업을 열고 확인한 커밋 메시지를 반환합니다.
+        /// </summary>
         internal static string ShowCommitMessage(this ViewModelBase ownerViewModel, string prompt, string initialMessage)
         {
             var viewModel = new CommitMessageViewModel(prompt, initialMessage);
@@ -36,10 +42,22 @@ namespace CommitMineSweeper.Helpers
             return dialog.ShowDialog() == true ? viewModel.Message : null;
         }
 
-        internal static async Task<T> ShowProgressAsync<T>(this ViewModelBase ownerViewModel, string message, Func<T> work)
+        /// <summary>
+        /// 작업이 이미 끝났으면 팝업을 생략하고, 실행 중이면 완료까지 표시합니다.
+        /// </summary>
+        internal static async Task ShowProgressAsync(this ViewModelBase ownerViewModel, string message, Task work)
         {
+            if (work == null)
+                throw new ArgumentNullException(nameof(work));
+
             // Initial folder selection can occur before the main window has been shown.
             await Dispatcher.Yield(DispatcherPriority.Background);
+            if (work.IsCompleted)
+            {
+                await work;
+                return;
+            }
+
             var owner = ownerViewModel.FindOwner();
             var dialog = new ProgressWindow
             {
@@ -48,25 +66,25 @@ namespace CommitMineSweeper.Helpers
                 WindowStartupLocation = owner?.IsVisible == true ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen
             };
 
-            Task<T> workTask = null;
             var canClose = false;
             dialog.Closing += (_, args) => args.Cancel = !canClose;
-            dialog.ContentRendered += async (_, __) =>
-            {
-                if (workTask != null)
-                    return;
+            dialog.ContentRendered += OnContentRendered;
+            dialog.ShowDialog();
+            await work;
 
-                workTask = Task.Run(work);
+            async void OnContentRendered(object sender, EventArgs args)
+            {
+                dialog.ContentRendered -= OnContentRendered;
                 // Close before propagating any worker exception to the caller.
-                await Task.WhenAny(workTask);
+                await Task.WhenAny(work);
                 canClose = true;
                 dialog.Close();
-            };
-
-            dialog.ShowDialog();
-            return await (workTask ?? throw new InvalidOperationException("The progress window closed before the operation started."));
+            }
         }
 
+        /// <summary>
+        /// 리뷰 진행 창에서 작업을 실행하고 성공, 취소 또는 오류 결과를 반환합니다.
+        /// </summary>
         internal static async Task<ReviewingResult> ShowReviewingAsync(this ViewModelBase viewModel, Func<IProgress<ReviewProgressUpdate>, CancellationToken, Task> asyncWork)
         {
             if (asyncWork == null)
@@ -100,6 +118,9 @@ namespace CommitMineSweeper.Helpers
             return await reviewTask;
         }
 
+        /// <summary>
+        /// 소유 창과 ViewModel을 연결해 모달 창을 열고 ViewModel을 반환합니다.
+        /// </summary>
         public static TViewModel ShowWindow<TWindow, TViewModel>(this ViewModelBase ownerViewModel, Func<TViewModel> createViewModel, Func<TViewModel, Task> loadAsync = null)
             where TWindow : Window, new() where TViewModel : ViewModelBase
         {
@@ -144,6 +165,9 @@ namespace CommitMineSweeper.Helpers
             }
         }
 
+        /// <summary>
+        /// 지정한 ViewModel이 연결된 WPF 창을 찾습니다.
+        /// </summary>
         public static Window FindOwner(this ViewModelBase viewModel)
         {
             if (Application.Current == null || viewModel == null)

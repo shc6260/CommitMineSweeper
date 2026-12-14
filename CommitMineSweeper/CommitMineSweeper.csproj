@@ -132,7 +132,7 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="Models\CommitFileItem.cs" />
+    <Compile Include="ViewModels\CommitFileItemViewModel.cs" />
     <Compile Include="Models\Type\CommitDecisionType.cs" />
     <Compile Include="Models\DiffLine.cs" />
     <Compile Include="Models\DiffSyntaxSpan.cs" />
@@ -177,6 +177,13 @@
     <Compile Include="Views\ReviewResultsView.xaml.cs">
       <DependentUpon>ReviewResultsView.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\ChangedFilesView.xaml.cs">
+      <DependentUpon>ChangedFilesView.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Views\ChangedFilesView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Views\ReviewResultsView.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>

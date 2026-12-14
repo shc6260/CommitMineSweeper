@@ -10,6 +10,9 @@ namespace CommitMineSweeper.Services
             FailureType = failureType;
         }
 
+        /// <summary>
+        /// AI CLI 연결 실패를 화면에서 구분하기 위한 유형입니다.
+        /// </summary>
         internal AiConnectionFailureType FailureType { get; }
     }
 }

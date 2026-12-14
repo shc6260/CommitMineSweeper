@@ -31,13 +31,25 @@ namespace CommitMineSweeper.ViewModels
 
         #region Bindable Properties
 
+        /// <summary>
+        /// 선택한 AI 제공자의 리뷰 서비스를 반환합니다.
+        /// </summary>
         internal AiReviewService ReviewService => SelectedAiProvider == AiProviderType.Claude ? _claudeReviewService : _codexReviewService;
 
+
+        /// <summary>
+        /// 설정 화면에서 선택할 수 있는 AI 제공자 목록입니다.
+        /// </summary>
         public AiProviderType[] AiProviders { get; } = new[] { AiProviderType.Codex, AiProviderType.Claude };
 
+
+        /// <summary>
+        /// 현재 선택한 AI 제공자입니다.
+        /// </summary>
         public AiProviderType SelectedAiProvider
         {
             get => UserSettingsStore.AiProvider;
+
             set
             {
                 if (SelectedAiProvider == value || !CanChangeSelection || !Enum.IsDefined(typeof(AiProviderType), value))
@@ -51,10 +63,16 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+
         private string _connectionState = "미확인";
+
+        /// <summary>
+        /// 연결 상태를 화면에 표시할 문구입니다.
+        /// </summary>
         public string ConnectionState
         {
             get => _connectionState;
+
             private set
             {
                 if (SetProperty(ref _connectionState, value))
@@ -62,26 +80,48 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+
         private string _connectionDetail = "연결 테스트를 실행하세요.";
+
+        /// <summary>
+        /// 연결 결과 또는 실패 사유를 표시할 상세 문구입니다.
+        /// </summary>
         public string ConnectionDetail
         {
             get => _connectionDetail;
+
             private set => SetProperty(ref _connectionDetail, value);
         }
 
+
         private AiConnectionStateType _connectionStatus;
+
+        /// <summary>
+        /// 상태 표시등에 사용하는 AI 연결 상태입니다.
+        /// </summary>
         public AiConnectionStateType ConnectionStatus
         {
             get => _connectionStatus;
+
             private set => SetProperty(ref _connectionStatus, value);
         }
 
+
+        /// <summary>
+        /// 제공자 이름과 연결 상태를 함께 표시합니다.
+        /// </summary>
         public string AiConnectionStatus => SelectedAiProvider + " · " + ConnectionState;
 
+
         private bool _isBusy;
+
+        /// <summary>
+        /// 다른 작업 중이어서 AI 설정을 변경할 수 없는지 나타냅니다.
+        /// </summary>
         internal bool IsBusy
         {
             get => _isBusy;
+
             set
             {
                 if (SetProperty(ref _isBusy, value))
@@ -89,10 +129,16 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+
         private bool _isTestingConnection;
+
+        /// <summary>
+        /// 연결 테스트가 실행 중인지 나타냅니다.
+        /// </summary>
         public bool IsTestingConnection
         {
             get => _isTestingConnection;
+
             private set
             {
                 if (SetProperty(ref _isTestingConnection, value))
@@ -100,6 +146,10 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+
+        /// <summary>
+        /// AI 제공자를 변경하거나 연결을 확인할 수 있는지 나타냅니다.
+        /// </summary>
         public bool CanChangeSelection => !IsBusy && !IsTestingConnection;
 
         #endregion
@@ -107,18 +157,28 @@ namespace CommitMineSweeper.ViewModels
         #region Commands
 
         private RelayCommand _testConnectionCommand;
+
+        /// <summary>
+        /// 선택한 AI 제공자의 CLI 연결을 확인합니다.
+        /// </summary>
         public RelayCommand TestConnectionCommand => _testConnectionCommand ??= new RelayCommand(TestConnection, () => CanChangeSelection);
 
         #endregion
 
         #region Helpers
 
+        /// <summary>
+        /// 설정 화면의 선택 가능 여부와 연결 테스트 명령을 갱신합니다.
+        /// </summary>
         private void NotifyAvailabilityChanged()
         {
             OnPropertyChanged(nameof(CanChangeSelection));
             _testConnectionCommand?.NotifyCanExecuteChanged();
         }
 
+        /// <summary>
+        /// 리뷰 성공을 연결 확인 결과에도 반영합니다.
+        /// </summary>
         internal void MarkReviewSucceeded()
         {
             ConnectionState = "연결 확인됨";
@@ -126,6 +186,9 @@ namespace CommitMineSweeper.ViewModels
             ConnectionStatus = AiConnectionStateType.Connected;
         }
 
+        /// <summary>
+        /// CLI 오류 종류에 맞게 연결 상태와 상세 메시지를 갱신합니다.
+        /// </summary>
         internal void MarkConnectionFailed(Exception exception)
         {
             if (exception is TimeoutException)
@@ -162,6 +225,9 @@ namespace CommitMineSweeper.ViewModels
             ConnectionStatus = AiConnectionStateType.Failed;
         }
 
+        /// <summary>
+        /// 선택한 AI 서비스에 연결 테스트를 요청하고 결과를 반영합니다.
+        /// </summary>
         private async void TestConnection()
         {
             if (!CanChangeSelection) return;
@@ -196,6 +262,9 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+        /// <summary>
+        /// 실행 중인 연결 테스트에 취소를 요청합니다.
+        /// </summary>
         public void CancelConnectionTest() => _connectionTestCancellation?.Cancel();
 
         #endregion

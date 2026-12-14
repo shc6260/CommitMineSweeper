@@ -6,11 +6,17 @@ namespace CommitMineSweeper.Services
 {
     public class LocalLogService
     {
+        /// <summary>
+        /// 앱 오류 메시지를 로컬 로그에 남깁니다.
+        /// </summary>
         public void WriteError(string message)
         {
             Write("error", message);
         }
 
+        /// <summary>
+        /// 구분자와 날짜에 해당하는 로그 파일에 내용을 추가합니다.
+        /// </summary>
         private static void Write(string prefix, string message)
         {
             var dir = Path.Combine(

@@ -42,6 +42,9 @@ diff:
 ```diff"
             .Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
 
+        /// <summary>
+        /// 공통 리뷰 지침에 변경사항을 붙여 AI 요청을 만듭니다.
+        /// </summary>
         internal static string Create(string diffText)
         {
             var newline = Environment.NewLine;

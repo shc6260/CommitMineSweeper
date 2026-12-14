@@ -20,6 +20,9 @@ namespace CommitMineSweeper.Services
         private const string RiskNeedsReview = "NeedsReview";
         private const string MarkdownFence = "```";
 
+        /// <summary>
+        /// diff를 AI CLI에 전달하고 정해진 형식의 리뷰 결과로 변환합니다.
+        /// </summary>
         internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath,
             IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
         {
@@ -35,6 +38,9 @@ namespace CommitMineSweeper.Services
             return ParseReviewResult(response);
         }
 
+        /// <summary>
+        /// 짧은 요청에 대한 응답으로 AI CLI 연결을 확인합니다.
+        /// </summary>
         internal async Task TestConnectionAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -55,9 +61,15 @@ namespace CommitMineSweeper.Services
             }
         }
 
+        /// <summary>
+        /// AI 제공자별 CLI 실행과 응답 처리를 구현합니다.
+        /// </summary>
         protected abstract Task<string> ExecuteAsync(string prompt, string workingCopyPath, bool connectionTest,
             IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken);
 
+        /// <summary>
+        /// CLI의 오류 메시지를 연결 실패 유형으로 분류합니다.
+        /// </summary>
         protected static AiConnectionException CreateCliFailure(string provider, string detail)
         {
             // Only explicit authentication errors qualify; quota, network and permission errors remain general failures.
@@ -77,6 +89,9 @@ namespace CommitMineSweeper.Services
                 provider + " CLI 실행 실패: " + detail);
         }
 
+        /// <summary>
+        /// PATH에서 지정한 후보 실행 파일을 검색합니다.
+        /// </summary>
         protected static string FindCommandOnPath(params string[] names)
         {
             foreach (var path in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator))
@@ -91,6 +106,9 @@ namespace CommitMineSweeper.Services
             return null;
         }
 
+        /// <summary>
+        /// 리뷰할 변경사항이 없을 때 반환할 결과를 구성합니다.
+        /// </summary>
         private static ReviewResult CreateEmptyDiffResult()
         {
             var result = new ReviewResult
@@ -107,6 +125,9 @@ namespace CommitMineSweeper.Services
             return result;
         }
 
+        /// <summary>
+        /// CLI 결과의 JSON을 읽어 리뷰 결과로 변환합니다.
+        /// </summary>
         private static ReviewResult ParseReviewResult(string reviewText)
         {
             var json = ExtractJson(reviewText);
@@ -137,6 +158,9 @@ namespace CommitMineSweeper.Services
             }
         }
 
+        /// <summary>
+        /// 리뷰 JSON을 읽지 못한 경우 원문을 보존한 결과를 만듭니다.
+        /// </summary>
         private static ReviewResult CreateFallbackReviewResult(string rawText)
         {
             var result = new ReviewResult
@@ -154,6 +178,9 @@ namespace CommitMineSweeper.Services
             return result;
         }
 
+        /// <summary>
+        /// CLI 응답에서 리뷰 JSON으로 파싱할 부분을 추출합니다.
+        /// </summary>
         private static string ExtractJson(string text)
         {
             var trimmed = (text ?? string.Empty).Trim();

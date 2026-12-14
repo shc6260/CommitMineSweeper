@@ -14,6 +14,9 @@ namespace CommitMineSweeper
             InitializeComponent();
         }
 
+        /// <summary>
+        /// 커밋 중에는 닫기를 막고, 그 외에는 연결 테스트를 취소합니다.
+        /// </summary>
         private void Window_Closing(object sender, CancelEventArgs e)
         {
             if (DataContext is MainViewModel viewModel && viewModel.IsCommitting)

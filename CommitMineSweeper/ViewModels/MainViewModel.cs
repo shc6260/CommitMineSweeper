@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -35,9 +34,8 @@ namespace CommitMineSweeper.ViewModels
 
         #endregion
 
-        #region Fields
 
-        private const string ProjectFileExtension = ".csproj";
+        #region Fields
 
         private readonly SvnDiffService _svnDiffService = new SvnDiffService();
         private readonly LocalLogService _localLogService = new LocalLogService();
@@ -47,18 +45,30 @@ namespace CommitMineSweeper.ViewModels
 
         #endregion
 
+
         #region Bindable Properties
 
         private AiSettingsViewModel _aiSettings;
+
+        /// <summary>
+        /// AI 제공자 선택과 연결 상태를 관리합니다.
+        /// </summary>
         public AiSettingsViewModel AiSettings => _aiSettings ??= new AiSettingsViewModel();
 
+
         private DiffViewModel _diff;
+
         /// <summary>
         /// 변경사항 비교 화면의 ViewModel.
         /// </summary>
         public DiffViewModel Diff => _diff ??= new DiffViewModel(_svnDiffService);
 
+
         private ReviewResultsViewModel _reviewResults;
+
+        /// <summary>
+        /// 파일별 리뷰 항목과 항목 이동을 관리합니다.
+        /// </summary>
         public ReviewResultsViewModel ReviewResults
         {
             get
@@ -73,23 +83,30 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
-        public ObservableCollection<CommitFileItem> Files { get; } = new ObservableCollection<CommitFileItem>();
 
-        private bool _isLoadingWorkingCopy;
-        public bool IsLoadingWorkingCopy
-        {
-            get => _isLoadingWorkingCopy;
-            private set
-            {
-                if (SetProperty(ref _isLoadingWorkingCopy, value))
-                    NotifyOperationChanged();
-            }
-        }
+        /// <summary>
+        /// 이 ViewModel이 추가하거나 제거하는 변경 파일 목록입니다.
+        /// </summary>
+        private ObservableCollection<CommitFileItemViewModel> InnerFiles { get; } = new ObservableCollection<CommitFileItemViewModel>();
 
-        private CommitFileItem _selectedFile;
-        public CommitFileItem SelectedFile
+
+        private ReadOnlyObservableCollection<CommitFileItemViewModel> _files;
+
+        /// <summary>
+        /// 화면에 바인딩하는 읽기 전용 변경 파일 목록입니다.
+        /// </summary>
+        public ReadOnlyObservableCollection<CommitFileItemViewModel> Files => _files ??= new ReadOnlyObservableCollection<CommitFileItemViewModel>(InnerFiles);
+
+
+        private CommitFileItemViewModel _selectedFile;
+
+        /// <summary>
+        /// 선택하면 오른쪽 비교 화면에 표시할 파일입니다.
+        /// </summary>
+        public CommitFileItemViewModel SelectedFile
         {
             get => _selectedFile;
+
             set
             {
                 if (SetProperty(ref _selectedFile, value))
@@ -97,10 +114,33 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+
+        private bool _isLoadingWorkingCopy;
+
+        /// <summary>
+        /// SVN 변경 파일 목록을 조회 중인지 나타냅니다.
+        /// </summary>
+        public bool IsLoadingWorkingCopy
+        {
+            get => _isLoadingWorkingCopy;
+
+            private set
+            {
+                if (SetProperty(ref _isLoadingWorkingCopy, value))
+                    NotifyOperationChanged();
+            }
+        }
+
+
         private bool _hasReviewResult;
+
+        /// <summary>
+        /// 현재 선택 범위에 대한 리뷰 결과가 있는지 나타냅니다.
+        /// </summary>
         public bool HasReviewResult
         {
             get => _hasReviewResult;
+
             private set
             {
                 if (SetProperty(ref _hasReviewResult, value))
@@ -111,6 +151,9 @@ namespace CommitMineSweeper.ViewModels
 
         private ReadOnlyObservableCollection<string> _recentWorkingCopyPaths;
 
+        /// <summary>
+        /// 최근 작업 복사본 목록입니다. 처음 참조할 때 첫 항목을 선택합니다.
+        /// </summary>
         public ReadOnlyObservableCollection<string> RecentWorkingCopyPaths
         {
             get
@@ -125,43 +168,73 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+
         private string _selectedWorkingCopyPath;
+
+        /// <summary>
+        /// 현재 선택한 SVN 작업 복사본 경로입니다.
+        /// </summary>
         public string SelectedWorkingCopyPath
         {
             get => _selectedWorkingCopyPath;
+
             set
             {
                 var previousPath = _selectedWorkingCopyPath;
                 if (SetProperty(ref _selectedWorkingCopyPath, value))
-                    _ = LoadWorkingCopyAsync(value, previousPath);
+                    _ = OpenWorkingCopyAsync(value, previousPath);
             }
         }
 
+
         private string _statusMessage;
+
+        /// <summary>
+        /// 목록 조회, 리뷰, 커밋의 진행 또는 결과를 표시합니다.
+        /// </summary>
         public string StatusMessage
         {
             get => _statusMessage;
+
             private set => SetProperty(ref _statusMessage, value);
         }
 
+
         private string _reviewSummary;
+
+        /// <summary>
+        /// 현재 AI 리뷰 결과의 요약입니다.
+        /// </summary>
         public string ReviewSummary
         {
             get => _reviewSummary;
+
             private set => SetProperty(ref _reviewSummary, value);
         }
 
+
         private string _riskLevel;
+
+        /// <summary>
+        /// 현재 리뷰의 위험도입니다.
+        /// </summary>
         public string RiskLevel
         {
             get => _riskLevel;
+
             private set => SetProperty(ref _riskLevel, value);
         }
 
+
         private bool _isReviewing;
+
+        /// <summary>
+        /// AI 리뷰가 실행 중인지 나타냅니다.
+        /// </summary>
         public bool IsReviewing
         {
             get => _isReviewing;
+
             private set
             {
                 if (SetProperty(ref _isReviewing, value))
@@ -169,10 +242,16 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+
         private bool _isCommitting;
+
+        /// <summary>
+        /// SVN 커밋이 실행 중인지 나타냅니다.
+        /// </summary>
         public bool IsCommitting
         {
             get => _isCommitting;
+
             private set
             {
                 if (SetProperty(ref _isCommitting, value))
@@ -180,13 +259,28 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+
+        /// <summary>
+        /// 변경 목록 조회, 리뷰, 커밋 중 하나가 실행 중인지 확인합니다.
+        /// </summary>
         private bool IsWorkingCopyBusy => IsCommitting || IsReviewing || IsLoadingWorkingCopy;
+
+
+        /// <summary>
+        /// 작업 복사본과 커밋 대상을 변경할 수 있는지 나타냅니다.
+        /// </summary>
         public bool CanChangeSelection => !IsWorkingCopyBusy && !AiSettings.IsTestingConnection;
 
+
         private CommitDecisionType _commitDecision = CommitDecisionType.Blocked;
+
+        /// <summary>
+        /// AI 리뷰가 제안한 커밋 판단입니다.
+        /// </summary>
         public CommitDecisionType CommitDecision
         {
             get => _commitDecision;
+
             private set
             {
                 if (SetProperty(ref _commitDecision, value))
@@ -196,58 +290,48 @@ namespace CommitMineSweeper.ViewModels
 
         #endregion
 
+
         #region Commands
 
         private RelayCommand _aiSettingsCommand;
+
+        /// <summary>
+        /// AI 설정 창을 엽니다.
+        /// </summary>
         public RelayCommand AiSettingsCommand => _aiSettingsCommand ??= new RelayCommand(() => this.ShowAiSettings(AiSettings), () => CanChangeSelection);
 
+
         private RelayCommand _reviewCommand;
+
+        /// <summary>
+        /// 체크한 파일을 대상으로 AI 리뷰를 실행합니다.
+        /// </summary>
         public RelayCommand ReviewCommand => _reviewCommand ??= new RelayCommand(ReviewAsync, () => CanChangeSelection && Files.Any(file => file.IsSelectedForCommit));
 
+
         private RelayCommand _browseWorkingCopyCommand;
+
+        /// <summary>
+        /// 작업 복사본을 선택하는 폴더 창을 엽니다.
+        /// </summary>
         public RelayCommand BrowseWorkingCopyCommand => _browseWorkingCopyCommand ??= new RelayCommand(BrowseWorkingCopy, () => CanChangeSelection);
 
-        private RelayCommand<CommitFileItem> _openFileCommand;
-        public RelayCommand<CommitFileItem> OpenFileCommand => _openFileCommand ??= new RelayCommand<CommitFileItem>(OpenFile, CanOpenFile);
 
         private RelayCommand _commitCommand;
+
+        /// <summary>
+        /// 메시지를 확인한 뒤 체크한 파일을 커밋합니다.
+        /// </summary>
         public RelayCommand CommitCommand => _commitCommand ??= new RelayCommand(CommitAsync, CanCommit);
 
         #endregion
 
-        #region Helpers
 
-        private static bool CanOpenFile(CommitFileItem file) => File.Exists(file?.Path) && !IsProjectFile(file.Path);
+        #region Working Copy
 
-        private static bool IsProjectFile(string path) =>
-            path?.EndsWith(ProjectFileExtension, StringComparison.OrdinalIgnoreCase) == true;
-
-        private void OpenFile(CommitFileItem file)
-        {
-            if (file == null || IsProjectFile(file.Path))
-                return;
-
-            if (!CanOpenFile(file))
-            {
-                this.ShowOk("작업 복사본에서 파일을 찾을 수 없습니다." + Environment.NewLine + file.Path);
-                return;
-            }
-
-            try
-            {
-                using var process = Process.Start(new ProcessStartInfo
-                {
-                    FileName = file.Path,
-                    UseShellExecute = true,
-                    Verb = "open"
-                });
-            }
-            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
-            {
-                this.ShowOk("기본 앱으로 파일을 열 수 없습니다." + Environment.NewLine + ex.Message);
-            }
-        }
-
+        /// <summary>
+        /// 폴더 선택 결과를 작업 복사본 선택에 반영합니다.
+        /// </summary>
         private async void BrowseWorkingCopy()
         {
             using (var dialog = new Forms.FolderBrowserDialog())
@@ -258,14 +342,14 @@ namespace CommitMineSweeper.ViewModels
                     dialog.SelectedPath = SelectedWorkingCopyPath;
 
                 if (dialog.ShowDialog() == Forms.DialogResult.OK)
-                    await LoadWorkingCopyAsync(dialog.SelectedPath);
+                    await OpenWorkingCopyAsync(dialog.SelectedPath, SelectedWorkingCopyPath);
             }
         }
 
-        internal Task LoadWorkingCopyAsync(string path)
-            => LoadWorkingCopyAsync(path, SelectedWorkingCopyPath);
-
-        private async Task LoadWorkingCopyAsync(string path, string previousPath)
+        /// <summary>
+        /// 진행 팝업으로 작업 복사본을 열고, 실패하면 이전 경로를 복구합니다.
+        /// </summary>
+        internal async Task OpenWorkingCopyAsync(string path, string previousPath)
         {
             if (IsWorkingCopyBusy)
                 return;
@@ -274,32 +358,7 @@ namespace CommitMineSweeper.ViewModels
             StatusMessage = "변경 파일을 불러오는 중...";
             try
             {
-                path = UserSettingsStore.ResolveWorkingCopyPath(path);
-                var files = await RunInProgressAsync(StatusMessage, () => _svnDiffService.GetChangedFiles(path));
-                SelectedFile = null;
-                ResetReview();
-
-                foreach (var file in Files)
-                    file.PropertyChanged -= OnReviewScopeChanged;
-
-                Files.Clear();
-
-                if (!string.Equals(previousPath, path, StringComparison.OrdinalIgnoreCase))
-                    _commitMessageDraft = null;
-
-                SetProperty(ref _selectedWorkingCopyPath, path, nameof(SelectedWorkingCopyPath));
-
-                foreach (var file in files)
-                {
-                    file.PropertyChanged += OnReviewScopeChanged;
-                    Files.Add(file);
-                }
-
-                SelectedFile = Files.FirstOrDefault();
-                StatusMessage = Files.Count == 0 ? "이 작업 복사본에 리뷰할 변경 파일이 없습니다." :
-                    $"변경 파일 {Files.Count}개를 불러왔습니다.";
-
-                UserSettingsStore.RememberWorkingCopy(path);
+                await RunInProgressAsync(StatusMessage, LoadWorkingCopyAsync(path, previousPath));
             }
             catch (Exception ex)
             {
@@ -314,12 +373,57 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+        /// <summary>
+        /// SVN 변경 목록을 조회하고 UI 스레드에서 파일 행을 다시 구성합니다.
+        /// </summary>
+        private async Task LoadWorkingCopyAsync(string path, string previousPath)
+        {
+            path = UserSettingsStore.ResolveWorkingCopyPath(path);
+            var paths = await Task.Run(() => _svnDiffService.GetChangedFilePaths(path));
+            SelectedFile = null;
+            ResetReview();
+
+            foreach (var file in Files)
+                file.PropertyChanged -= OnReviewScopeChanged;
+
+            InnerFiles.Clear();
+
+            if (!string.Equals(previousPath, path, StringComparison.OrdinalIgnoreCase))
+                _commitMessageDraft = null;
+
+            SetProperty(ref _selectedWorkingCopyPath, path, nameof(SelectedWorkingCopyPath));
+
+            foreach (var filePath in paths)
+            {
+                var file = new CommitFileItemViewModel(filePath, message => this.ShowOk(message));
+                file.PropertyChanged += OnReviewScopeChanged;
+                InnerFiles.Add(file);
+            }
+
+            SelectedFile = Files.FirstOrDefault();
+            StatusMessage = Files.Count == 0 ? "이 작업 복사본에 리뷰할 변경 파일이 없습니다." :
+                $"변경 파일 {Files.Count}개를 불러왔습니다.";
+
+            UserSettingsStore.RememberWorkingCopy(path);
+        }
+
+        #endregion
+
+
+        #region AI Review
+
+        /// <summary>
+        /// 파일의 커밋 체크 상태가 바뀌면 기존 리뷰를 초기화합니다.
+        /// </summary>
         private void OnReviewScopeChanged(object sender, PropertyChangedEventArgs e)
         {
             ResetReview();
             _commitCommand?.NotifyCanExecuteChanged();
         }
 
+        /// <summary>
+        /// 기존 리뷰 결과와 diff에 표시한 리뷰 항목을 지웁니다.
+        /// </summary>
         private void ResetReview()
         {
             CommitDecision = CommitDecisionType.Blocked;
@@ -336,6 +440,9 @@ namespace CommitMineSweeper.ViewModels
             _reviewCommand?.NotifyCanExecuteChanged();
         }
 
+        /// <summary>
+        /// 체크한 파일의 diff를 수집해 AI 리뷰를 실행하고 결과를 화면에 반영합니다.
+        /// </summary>
         private async void ReviewAsync()
         {
             var paths = Files.Where(file => file.IsSelectedForCommit).Select(file => file.Path).ToArray();
@@ -428,6 +535,9 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+        /// <summary>
+        /// 리뷰 항목이 있는 파일을 선택하고 해당 diff 줄로 이동합니다.
+        /// </summary>
         private void OnReviewFindingSelected(object sender, ReviewFindingEventArgs args)
         {
             var finding = args.Finding;
@@ -440,6 +550,9 @@ namespace CommitMineSweeper.ViewModels
             Diff.NavigateToFinding(finding);
         }
 
+        /// <summary>
+        /// 리뷰 항목의 파일, 줄 번호, 비교 방향에 맞는 diff 줄을 찾습니다.
+        /// </summary>
         private static DiffLine FindChangedLine(IDictionary<string, IList<DiffLine>> diffs, ReviewFinding finding)
         {
             if (!diffs.TryGetValue(finding.Path, out var lines))
@@ -450,8 +563,19 @@ namespace CommitMineSweeper.ViewModels
                 : line.Sign == "-" && line.OldLine == finding.Line);
         }
 
+        #endregion
+
+
+        #region SVN Commit
+
+        /// <summary>
+        /// 커밋할 파일이 체크되어 있고 현재 작업 상태와 리뷰 판단이 커밋을 허용하는지 확인합니다.
+        /// </summary>
         private bool CanCommit() => CanChangeSelection && Files.Any(file => file.IsSelectedForCommit) && (!HasReviewResult || CommitDecision != CommitDecisionType.Blocked);
 
+        /// <summary>
+        /// 메시지를 입력받아 선택 파일을 SVN에 커밋하고 목록을 갱신합니다.
+        /// </summary>
         private async void CommitAsync()
         {
             if (!CanCommit())
@@ -477,7 +601,9 @@ namespace CommitMineSweeper.ViewModels
             try
             {
                 var paths = selected.Select(file => file.Path).ToArray();
-                var output = await RunInProgressAsync(StatusMessage, () => _svnCommitService.Commit(directory, paths, message));
+                var commitTask = Task.Run(() => _svnCommitService.Commit(directory, paths, message));
+                await RunInProgressAsync(StatusMessage, commitTask);
+                var output = await commitTask;
 
                 _commitMessageDraft = null;
                 ResetReview();
@@ -485,7 +611,7 @@ namespace CommitMineSweeper.ViewModels
                 foreach (var file in selected)
                 {
                     file.PropertyChanged -= OnReviewScopeChanged;
-                    Files.Remove(file);
+                    InnerFiles.Remove(file);
                 }
 
                 SelectedFile = Files.FirstOrDefault();
@@ -502,6 +628,14 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+        #endregion
+
+
+        #region State Notifications
+
+        /// <summary>
+        /// AI 설정 변경에 맞춰 기존 리뷰나 명령 상태를 갱신합니다.
+        /// </summary>
         private void OnAiSettingsChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(AiSettingsViewModel.SelectedAiProvider))
@@ -510,6 +644,9 @@ namespace CommitMineSweeper.ViewModels
                 NotifyOperationChanged();
         }
 
+        /// <summary>
+        /// 작업 상태에 따라 선택 가능 여부와 명령 활성 상태를 갱신합니다.
+        /// </summary>
         private void NotifyOperationChanged()
         {
             AiSettings.IsBusy = IsWorkingCopyBusy;
