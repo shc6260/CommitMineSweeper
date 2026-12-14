@@ -133,6 +133,7 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="ViewModels\CommitFileItemViewModel.cs" />
+    <Compile Include="ViewModels\FileOpenViewModel.cs" />
     <Compile Include="Models\Type\CommitDecisionType.cs" />
     <Compile Include="Models\DiffLine.cs" />
     <Compile Include="Models\DiffSyntaxSpan.cs" />
@@ -140,6 +141,7 @@
     <Compile Include="Models\DiffComparisonRow.cs" />
     <Compile Include="Models\Type\DiffSideType.cs" />
     <Compile Include="Models\Type\ReviewFindingKindType.cs" />
+    <Compile Include="Models\Type\FileEditorType.cs" />
     <Compile Include="Models\ReviewResult.cs" />
     <Compile Include="Models\ReviewProgressUpdate.cs" />
     <Compile Include="Models\Dto\ReviewResponseDto.cs" />
@@ -151,16 +153,18 @@
     <Compile Include="Models\Type\AiConnectionFailureType.cs" />
     <Compile Include="Models\Type\AiConnectionStateType.cs" />
     <Compile Include="Services\AiConnectionException.cs" />
-    <Compile Include="Views\AiSettingsWindow.xaml.cs">
-      <DependentUpon>AiSettingsWindow.xaml</DependentUpon>
+    <Compile Include="Views\SettingsWindow.xaml.cs">
+      <DependentUpon>SettingsWindow.xaml</DependentUpon>
     </Compile>
-    <Page Include="Views\AiSettingsWindow.xaml">
+    <Page Include="Views\SettingsWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
     <Compile Include="Helpers\MessageExtensions.cs" />
     <Compile Include="Services\LocalLogService.cs" />
     <Compile Include="Services\SvnDiffService.cs" />
+    <Compile Include="Services\FileEditorService.cs" />
+    <Compile Include="Services\VisualStudioNavigationService.cs" />
     <Compile Include="Services\DiffSyntaxHighlighter.cs" />
     <Compile Include="Services\SvnCommitService.cs" />
     <Compile Include="Services\UserSettingsStore.cs" />
@@ -195,7 +199,7 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Compile Include="ViewModels\AiSettingsViewModel.cs" />
+    <Compile Include="ViewModels\SettingsViewModel.cs" />
     <Compile Include="ViewModels\CommitMessageViewModel.cs" />
     <Compile Include="Views\CommitMessageWindow.xaml.cs">
       <DependentUpon>CommitMessageWindow.xaml</DependentUpon>

@@ -1,19 +1,10 @@
-using System;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.IO;
-using CommunityToolkit.Mvvm.Input;
-
 namespace CommitMineSweeper.ViewModels
 {
     public sealed class CommitFileItemViewModel : ViewModelBase
     {
-        private readonly Action<string> _showError;
-
-        internal CommitFileItemViewModel(string path, Action<string> showError)
+        internal CommitFileItemViewModel(ViewModelBase parentViewModel, string path) : base(parentViewModel)
         {
             Path = path;
-            _showError = showError;
         }
 
         /// <summary>
@@ -35,50 +26,11 @@ namespace CommitMineSweeper.ViewModels
         }
 
 
-        private RelayCommand _openFileCommand;
+        private FileOpenViewModel _fileOpen;
 
         /// <summary>
-        /// 이 파일을 Windows 기본 앱으로 엽니다.
+        /// 이 행의 경로를 대상으로 하는 파일 열기 명령입니다.
         /// </summary>
-        public RelayCommand OpenFileCommand => _openFileCommand ??= new RelayCommand(OpenFile, CanOpenFile);
-
-        /// <summary>
-        /// 파일이 존재하고 프로젝트 파일이 아닌지 확인합니다.
-        /// </summary>
-        private bool CanOpenFile() => File.Exists(Path) && !IsProjectFile;
-
-        /// <summary>
-        /// 파일 확장자가 .csproj인지 확인합니다.
-        /// </summary>
-        private bool IsProjectFile => Path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
-
-        /// <summary>
-        /// Windows 파일 연결로 파일을 열고 실패하면 오류를 표시합니다.
-        /// </summary>
-        private void OpenFile()
-        {
-            if (IsProjectFile)
-                return;
-
-            if (!File.Exists(Path))
-            {
-                _showError("작업 복사본에서 파일을 찾을 수 없습니다." + Environment.NewLine + Path);
-                return;
-            }
-
-            try
-            {
-                using var process = Process.Start(new ProcessStartInfo
-                {
-                    FileName = Path,
-                    UseShellExecute = true,
-                    Verb = "open"
-                });
-            }
-            catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
-            {
-                _showError("기본 앱으로 파일을 열 수 없습니다." + Environment.NewLine + ex.Message);
-            }
-        }
+        public FileOpenViewModel FileOpen => _fileOpen ??= new FileOpenViewModel(this, Path, null);
     }
 }

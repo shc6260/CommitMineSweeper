@@ -4,9 +4,9 @@ using CommitMineSweeper.ViewModels;
 
 namespace CommitMineSweeper.Views
 {
-    public partial class AiSettingsWindow : Window
+    public partial class SettingsWindow : Window
     {
-        public AiSettingsWindow()
+        public SettingsWindow()
         {
             InitializeComponent();
         }
@@ -16,7 +16,7 @@ namespace CommitMineSweeper.Views
         /// </summary>
         private void Window_Closed(object sender, EventArgs e)
         {
-            if (DataContext is AiSettingsViewModel viewModel)
+            if (DataContext is SettingsViewModel viewModel)
                 viewModel.CancelConnectionTest();
         }
     }

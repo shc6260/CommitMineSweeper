@@ -23,11 +23,11 @@ namespace CommitMineSweeper.ViewModels
 
         public MainViewModel()
         {
-            var aiSettings = AiSettings;
+            var settings = Settings;
             StatusMessage = "리뷰할 SVN 작업 복사본을 선택하세요.";
             RiskLevel = "-";
             ReviewSummary = "아직 AI 리뷰를 실행하지 않았습니다.";
-            aiSettings.PropertyChanged += OnAiSettingsChanged;
+            settings.PropertyChanged += OnSettingsChanged;
             if (UserSettingsStore.HasRecentWorkingCopyLoadError)
                 StatusMessage = "저장된 최근 폴더 목록을 불러오지 못했습니다.";
         }
@@ -48,12 +48,12 @@ namespace CommitMineSweeper.ViewModels
 
         #region Bindable Properties
 
-        private AiSettingsViewModel _aiSettings;
+        private SettingsViewModel _settings;
 
         /// <summary>
         /// AI 제공자 선택과 연결 상태를 관리합니다.
         /// </summary>
-        public AiSettingsViewModel AiSettings => _aiSettings ??= new AiSettingsViewModel();
+        public SettingsViewModel Settings => _settings ??= new SettingsViewModel(this);
 
 
         private DiffViewModel _diff;
@@ -61,7 +61,7 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// 변경사항 비교 화면의 ViewModel.
         /// </summary>
-        public DiffViewModel Diff => _diff ??= new DiffViewModel(_svnDiffService);
+        public DiffViewModel Diff => _diff ??= new DiffViewModel(this, _svnDiffService);
 
 
         private ReviewResultsViewModel _reviewResults;
@@ -269,7 +269,7 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// 작업 복사본과 커밋 대상을 변경할 수 있는지 나타냅니다.
         /// </summary>
-        public bool CanChangeSelection => !IsWorkingCopyBusy && !AiSettings.IsTestingConnection;
+        public bool CanChangeSelection => !IsWorkingCopyBusy && !Settings.IsTestingConnection;
 
 
         private CommitDecisionType _commitDecision = CommitDecisionType.Blocked;
@@ -293,12 +293,12 @@ namespace CommitMineSweeper.ViewModels
 
         #region Commands
 
-        private RelayCommand _aiSettingsCommand;
+        private RelayCommand _settingsCommand;
 
         /// <summary>
         /// AI 설정 창을 엽니다.
         /// </summary>
-        public RelayCommand AiSettingsCommand => _aiSettingsCommand ??= new RelayCommand(() => this.ShowAiSettings(AiSettings), () => CanChangeSelection);
+        public RelayCommand SettingsCommand => _settingsCommand ??= new RelayCommand(() => this.ShowSettings(Settings), () => CanChangeSelection);
 
 
         private RelayCommand _reviewCommand;
@@ -395,7 +395,7 @@ namespace CommitMineSweeper.ViewModels
 
             foreach (var filePath in paths)
             {
-                var file = new CommitFileItemViewModel(filePath, message => this.ShowOk(message));
+                var file = new CommitFileItemViewModel(this, filePath);
                 file.PropertyChanged += OnReviewScopeChanged;
                 InnerFiles.Add(file);
             }
@@ -471,7 +471,7 @@ namespace CommitMineSweeper.ViewModels
 
                     progress.Report(new ReviewProgressUpdate("AI가 변경사항을 리뷰하는 중..."));
 
-                    var result = await AiSettings.ReviewService.ReviewAsync(input.ToString(), SelectedWorkingCopyPath, progress, cancellationToken);
+                    var result = await Settings.ReviewService.ReviewAsync(input.ToString(), SelectedWorkingCopyPath, progress, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
 
                     if (result.Failed)
@@ -516,7 +516,7 @@ namespace CommitMineSweeper.ViewModels
                 await Diff.LoadAsync(SelectedFile?.Path, SelectedWorkingCopyPath);
 
                 StatusMessage = "리뷰가 완료되었습니다.";
-                AiSettings.MarkReviewSucceeded();
+                Settings.MarkReviewSucceeded();
             }
             catch (Exception ex)
             {
@@ -525,7 +525,7 @@ namespace CommitMineSweeper.ViewModels
                 ReviewSummary = ex.Message;
                 _localLogService.WriteError(ex.ToString());
                 if (ex is AiConnectionException || ex is TimeoutException)
-                    AiSettings.MarkConnectionFailed(ex);
+                    Settings.MarkConnectionFailed(ex);
                 else
                     this.ShowOk("리뷰 중 오류가 발생했습니다." + Environment.NewLine + ex.Message);
             }
@@ -636,11 +636,11 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// AI 설정 변경에 맞춰 기존 리뷰나 명령 상태를 갱신합니다.
         /// </summary>
-        private void OnAiSettingsChanged(object sender, PropertyChangedEventArgs e)
+        private void OnSettingsChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(AiSettingsViewModel.SelectedAiProvider))
+            if (e.PropertyName == nameof(SettingsViewModel.SelectedAiProvider))
                 ResetReview();
-            else if (e.PropertyName == nameof(AiSettingsViewModel.IsTestingConnection))
+            else if (e.PropertyName == nameof(SettingsViewModel.IsTestingConnection))
                 NotifyOperationChanged();
         }
 
@@ -649,12 +649,12 @@ namespace CommitMineSweeper.ViewModels
         /// </summary>
         private void NotifyOperationChanged()
         {
-            AiSettings.IsBusy = IsWorkingCopyBusy;
+            Settings.IsBusy = IsWorkingCopyBusy;
             OnPropertyChanged(nameof(CanChangeSelection));
             _browseWorkingCopyCommand?.NotifyCanExecuteChanged();
             _reviewCommand?.NotifyCanExecuteChanged();
             _commitCommand?.NotifyCanExecuteChanged();
-            _aiSettingsCommand?.NotifyCanExecuteChanged();
+            _settingsCommand?.NotifyCanExecuteChanged();
         }
 
         #endregion

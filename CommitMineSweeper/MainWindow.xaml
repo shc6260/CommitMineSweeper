@@ -47,7 +47,7 @@
                 <StackPanel
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
-                    DataContext="{Binding AiSettings}"
+                    DataContext="{Binding Settings}"
                     Orientation="Horizontal">
                     <StackPanel.ToolTip>
                         <TextBlock
@@ -59,8 +59,8 @@
                     <TextBlock VerticalAlignment="Center" Text="{Binding AiConnectionStatus}" />
                 </StackPanel>
                 <Button
-                    Command="{Binding AiSettingsCommand}"
-                    Content="AI 설정"
+                    Command="{Binding SettingsCommand}"
+                    Content="설정"
                     Style="{StaticResource ReviewSecondaryButtonStyle}" />
             </StackPanel>
 

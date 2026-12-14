@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using CommitMineSweeper.Models;
+using CommitMineSweeper.Services;
 using CommitMineSweeper.ViewModels;
 using CommitMineSweeper.Views;
 
@@ -14,17 +15,18 @@ namespace CommitMineSweeper.Helpers
     public static class DialogExtensions
     {
         /// <summary>
-        /// 메인 ViewModel의 소유 창을 기준으로 AI 설정을 엽니다.
+        /// 메인 ViewModel의 소유 창을 기준으로 설정을 열고, 닫으면 저장합니다.
         /// </summary>
-        internal static void ShowAiSettings(this ViewModelBase ownerViewModel, AiSettingsViewModel viewModel)
+        internal static void ShowSettings(this ViewModelBase ownerViewModel, SettingsViewModel viewModel)
         {
-            var dialog = new AiSettingsWindow
+            var dialog = new SettingsWindow
             {
                 DataContext = viewModel,
                 Owner = ownerViewModel.FindOwner()
             };
 
             dialog.ShowDialog();
+            UserSettingsStore.Save();
         }
 
         /// <summary>
@@ -166,16 +168,23 @@ namespace CommitMineSweeper.Helpers
         }
 
         /// <summary>
-        /// 지정한 ViewModel이 연결된 WPF 창을 찾습니다.
+        /// 지정한 ViewModel에서 부모로 거슬러 올라가 가장 가까운 소유 창을 찾습니다.
         /// </summary>
         public static Window FindOwner(this ViewModelBase viewModel)
         {
-            if (Application.Current == null || viewModel == null)
+            var app = Application.Current;
+            if (app == null)
                 return null;
 
-            return Application.Current.Windows
-                .OfType<Window>()
-                .FirstOrDefault(window => ReferenceEquals(window.DataContext, viewModel));
+            for (var current = viewModel; current != null; current = current.ParentViewModel)
+            {
+                var owner = app.Windows.OfType<Window>()
+                    .FirstOrDefault(window => ReferenceEquals(window.DataContext, current));
+                if (owner != null)
+                    return owner;
+            }
+
+            return null;
         }
     }
 }

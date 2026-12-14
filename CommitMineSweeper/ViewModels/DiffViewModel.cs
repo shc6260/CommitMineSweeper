@@ -11,7 +11,7 @@ namespace CommitMineSweeper.ViewModels
     {
         #region Constructors
 
-        public DiffViewModel(SvnDiffService svnDiffService)
+        public DiffViewModel(ViewModelBase parentViewModel, SvnDiffService svnDiffService) : base(parentViewModel)
         {
             _svnDiffService = svnDiffService ?? throw new ArgumentNullException(nameof(svnDiffService));
             _isSideBySideDiff = UserSettingsStore.IsSideBySideDiff;
@@ -103,6 +103,17 @@ namespace CommitMineSweeper.ViewModels
 
 
         #region Helpers
+
+        /// <summary>
+        /// 현재 파일과 클릭한 diff 줄의 번호로 열기 메뉴의 명령을 구성합니다.
+        /// </summary>
+        internal FileOpenViewModel CreateFileOpen(DiffLine line)
+        {
+            var lineNumber = line?.NewLine ?? line?.OldLine;
+            return !string.IsNullOrEmpty(FilePath) && lineNumber.GetValueOrDefault() > 0
+                ? new FileOpenViewModel(this, FilePath, lineNumber)
+                : null;
+        }
 
         /// <summary>현재 diff에서 지정한 리뷰 항목의 줄로 이동을 요청합니다.</summary>
         internal void NavigateToFinding(ReviewFinding finding) => Navigation.NavigateToFinding(finding);

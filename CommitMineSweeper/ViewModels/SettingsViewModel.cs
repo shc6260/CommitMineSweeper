@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using CommitMineSweeper.Models.Type;
 using CommitMineSweeper.Services;
@@ -6,11 +7,11 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CommitMineSweeper.ViewModels
 {
-    public class AiSettingsViewModel : ViewModelBase
+    public class SettingsViewModel : ViewModelBase
     {
         #region Constructors
 
-        public AiSettingsViewModel()
+        public SettingsViewModel(ViewModelBase parentViewModel = null) : base(parentViewModel)
         {
             if (UserSettingsStore.AiProviderLoadError == null)
                 TestConnection();
@@ -41,6 +42,33 @@ namespace CommitMineSweeper.ViewModels
         /// 설정 화면에서 선택할 수 있는 AI 제공자 목록입니다.
         /// </summary>
         public AiProviderType[] AiProviders { get; } = new[] { AiProviderType.Codex, AiProviderType.Claude };
+
+
+        /// <summary>
+        /// 현재 PC에서 설치가 확인된 파일 열기 앱 목록입니다.
+        /// </summary>
+        public FileEditorType[] FileEditors { get; } = Enum.GetValues(typeof(FileEditorType))
+            .Cast<FileEditorType>()
+            .Where(FileEditorService.IsAvailable)
+            .ToArray();
+
+
+        /// <summary>
+        /// 변경 파일의 열기 메뉴에서 먼저 사용하는 앱입니다.
+        /// </summary>
+        public FileEditorType SelectedFileEditor
+        {
+            get => FileEditorService.PreferredEditor;
+
+            set
+            {
+                if (value == UserSettingsStore.FileEditor || !FileEditorService.IsAvailable(value))
+                    return;
+
+                UserSettingsStore.FileEditor = value;
+                OnPropertyChanged(nameof(SelectedFileEditor));
+            }
+        }
 
 
         /// <summary>

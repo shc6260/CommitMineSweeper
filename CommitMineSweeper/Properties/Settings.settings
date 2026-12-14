@@ -4,6 +4,9 @@
     <Profile Name="(Default)" />
   </Profiles>
   <Settings>
+    <Setting Name="FileEditor" Type="System.String" Scope="User">
+      <Value Profile="(Default)">WindowsDefault</Value>
+    </Setting>
     <Setting Name="AiProvider" Type="System.String" Scope="User">
       <Value Profile="(Default)">Codex</Value>
     </Setting>

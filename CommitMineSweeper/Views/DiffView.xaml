@@ -57,7 +57,10 @@
 
         <DataTemplate x:Key="ReviewDiffLineTemplate">
             <StackPanel>
-                <Grid Style="{StaticResource DiffLineBackgroundStyle}">
+                <Grid
+                    ContextMenu="{StaticResource FileOpenContextMenu}"
+                    ContextMenuOpening="DiffLine_ContextMenuOpening"
+                    Style="{StaticResource DiffLineBackgroundStyle}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="42" />
                         <ColumnDefinition Width="42" />
@@ -80,7 +83,10 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Style="{StaticResource DiffLineBackgroundStyle}">
+                <Grid
+                    ContextMenu="{StaticResource FileOpenContextMenu}"
+                    ContextMenuOpening="DiffLine_ContextMenuOpening"
+                    Style="{StaticResource DiffLineBackgroundStyle}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="42" />
                         <ColumnDefinition Width="18" />

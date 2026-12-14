@@ -29,10 +29,25 @@ namespace CommitMineSweeper.Controls
                 if (!menu.IsOpen || !ReferenceEquals(menu.PlacementTarget, row))
                     return;
 
-                foreach (var item in menu.Items)
-                    if (item is MenuItem { Command: IRelayCommand command })
-                        command.NotifyCanExecuteChanged();
+                RefreshMenuCommands(menu);
             }, DispatcherPriority.Loaded);
+        }
+
+        /// <summary>
+        /// 하위 메뉴를 포함해 목록의 파일 열기 명령을 다시 평가합니다.
+        /// </summary>
+        private static void RefreshMenuCommands(ItemsControl menu)
+        {
+            foreach (var item in menu.Items)
+            {
+                if (!(item is MenuItem entry))
+                    continue;
+
+                if (entry.Command is IRelayCommand command)
+                    command.NotifyCanExecuteChanged();
+
+                RefreshMenuCommands(entry);
+            }
         }
     }
 }

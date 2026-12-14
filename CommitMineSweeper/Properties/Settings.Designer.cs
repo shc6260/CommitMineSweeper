@@ -27,6 +27,14 @@ namespace CommitMineSweeper.Properties
         }
 
         [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("WindowsDefault")]
+        public string FileEditor
+        {
+            get { return (string)this["FileEditor"]; }
+            set { this["FileEditor"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("Codex")]
         public string AiProvider
         {

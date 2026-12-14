@@ -46,6 +46,23 @@ namespace CommitMineSweeper.Views
         }
 
         /// <summary>
+        /// 우클릭한 줄이나 좌우 비교 셀을 파일 열기 메뉴에 연결합니다.
+        /// </summary>
+        private void DiffLine_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            var row = (FrameworkElement)sender;
+            var line = row.DataContext as DiffLine ?? (row.DataContext as DiffComparisonCell)?.SourceLine;
+            var fileOpen = (DataContext as DiffViewModel)?.CreateFileOpen(line);
+            if (fileOpen == null)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            row.ContextMenu.DataContext = fileOpen;
+        }
+
+        /// <summary>
         /// 화면이 준비된 뒤 해당 줄을 찾아 스크롤합니다.
         /// </summary>
         private void QueueScroll()

@@ -28,6 +28,12 @@ namespace CommitMineSweeper.Services
 
 
         /// <summary>
+        /// 파일을 열 때 기본으로 사용하는 앱입니다.
+        /// </summary>
+        internal static FileEditorType FileEditor { get; set; } = FileEditorType.WindowsDefault;
+
+
+        /// <summary>
         /// 화면에 제공하는 읽기 전용 최근 작업 복사본 목록입니다.
         /// </summary>
         internal static ReadOnlyObservableCollection<string> RecentWorkingCopyPaths { get; } =
@@ -52,6 +58,7 @@ namespace CommitMineSweeper.Services
         {
             AiProvider = AiProviderType.Codex;
             IsSideBySideDiff = false;
+            FileEditor = FileEditorType.WindowsDefault;
             _recentWorkingCopyPaths.Clear();
             AiProviderLoadError = null;
             HasRecentWorkingCopyLoadError = false;
@@ -89,6 +96,17 @@ namespace CommitMineSweeper.Services
                 Trace.TraceWarning("Could not load the diff view mode: {0}", ex.Message);
             }
 
+            try
+            {
+                if (Enum.TryParse(Properties.Settings.Default.FileEditor, out FileEditorType editor) &&
+                    Enum.IsDefined(typeof(FileEditorType), editor))
+                    FileEditor = editor;
+            }
+            catch (Exception ex) when (IsSettingsAccessError(ex))
+            {
+                Trace.TraceWarning("Could not load the file editor: {0}", ex.Message);
+            }
+
             _isLoaded = true;
         }
 
@@ -106,6 +124,7 @@ namespace CommitMineSweeper.Services
                 settings.AiProvider = AiProvider.ToString();
                 settings.RecentWorkingCopyPaths = JsonConvert.SerializeObject(RecentWorkingCopyPaths);
                 settings.IsSideBySideDiff = IsSideBySideDiff;
+                settings.FileEditor = FileEditor.ToString();
                 settings.Save();
             }
             catch (Exception ex) when (IsSettingsAccessError(ex))
