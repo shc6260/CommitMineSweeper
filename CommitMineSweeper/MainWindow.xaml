@@ -170,19 +170,27 @@
             </StackPanel>
         </Grid>
 
-        <StackPanel
-            Grid.Row="2"
-            Margin="0,14,0,0"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal">
-            <Button
-                Margin="0,0,8,0"
-                Command="{Binding ReviewCommand}"
-                Style="{StaticResource ReviewRunButtonStyle}" />
-            <Button
-                Command="{Binding CommitCommand}"
-                Content="선택 파일 커밋"
-                Style="{StaticResource ReviewSecondaryButtonStyle}" />
-        </StackPanel>
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <views:ReviewProgressView Margin="0,0,16,0" DataContext="{Binding Reviewing}" />
+
+            <StackPanel
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal">
+                <Button
+                    Margin="0,0,8,0"
+                    Command="{Binding ReviewCommand}"
+                    Style="{StaticResource ReviewRunButtonStyle}" />
+                <Button
+                    Command="{Binding CommitCommand}"
+                    Content="선택 파일 커밋"
+                    Style="{StaticResource ReviewSecondaryButtonStyle}" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

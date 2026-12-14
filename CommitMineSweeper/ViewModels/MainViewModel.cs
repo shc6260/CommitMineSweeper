@@ -243,6 +243,19 @@ namespace CommitMineSweeper.ViewModels
         }
 
 
+        private ReviewingViewModel _reviewing;
+
+        /// <summary>
+        /// 실행 중인 AI 리뷰의 진행 상황입니다. 리뷰 중이 아니면 null입니다.
+        /// </summary>
+        public ReviewingViewModel Reviewing
+        {
+            get => _reviewing;
+
+            private set => SetProperty(ref _reviewing, value);
+        }
+
+
         private bool _isCommitting;
 
         /// <summary>
@@ -450,14 +463,16 @@ namespace CommitMineSweeper.ViewModels
                 return;
 
             IsReviewing = true;
+            using var reviewing = new ReviewingViewModel(this);
+            Reviewing = reviewing;
             try
             {
-                StatusMessage = "리뷰 시작";
+                StatusMessage = "AI 리뷰 중... 진행 중에도 파일과 diff를 확인할 수 있습니다.";
                 ReviewResult completedReview = null;
                 IDictionary<string, IList<DiffLine>> completedDiffs = null;
                 List<string> unmatched = null;
 
-                var reviewingResult = await this.ShowReviewingAsync(async (progress, cancellationToken) =>
+                var reviewingResult = await reviewing.RunAsync(async (progress, cancellationToken) =>
                 {
                     progress.Report(new ReviewProgressUpdate("변경 파일 diff 수집 중..."));
                     var diffs = await Task.Run(() => paths.ToDictionary(path => path,
@@ -531,9 +546,15 @@ namespace CommitMineSweeper.ViewModels
             }
             finally
             {
+                Reviewing = null;
                 IsReviewing = false;
             }
         }
+
+        /// <summary>
+        /// 실행 중인 AI 리뷰가 있으면 중단을 요청합니다.
+        /// </summary>
+        internal void CancelReview() => Reviewing?.CancelReview();
 
         /// <summary>
         /// 리뷰 항목이 있는 파일을 선택하고 해당 diff 줄로 이동합니다.

@@ -22,7 +22,10 @@ namespace CommitMineSweeper
             if (DataContext is MainViewModel viewModel && viewModel.IsCommitting)
                 e.Cancel = true;
             if (!e.Cancel && DataContext is MainViewModel closingViewModel)
+            {
                 closingViewModel.Settings.CancelConnectionTest();
+                closingViewModel.CancelReview();
+            }
         }
     }
 }

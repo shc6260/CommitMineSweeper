@@ -85,42 +85,6 @@ namespace CommitMineSweeper.Helpers
         }
 
         /// <summary>
-        /// 리뷰 진행 창에서 작업을 실행하고 성공, 취소 또는 오류 결과를 반환합니다.
-        /// </summary>
-        internal static async Task<ReviewingResult> ShowReviewingAsync(this ViewModelBase viewModel, Func<IProgress<ReviewProgressUpdate>, CancellationToken, Task> asyncWork)
-        {
-            if (asyncWork == null)
-                throw new ArgumentNullException(nameof(asyncWork));
-
-            using var reviewingViewModel = new ReviewingViewModel();
-            Task<ReviewingResult> reviewTask = null;
-            viewModel.ShowWindow<ReviewingWindow, ReviewingViewModel>(
-                () => reviewingViewModel,
-                async model =>
-                {
-                    var dialog = model.FindOwner();
-                    try
-                    {
-                        reviewTask = model.RunAsync(asyncWork);
-                        await reviewTask;
-                    }
-                    finally
-                    {
-                        if (dialog.IsVisible)
-                            dialog.Close();
-                    }
-                });
-
-            if (reviewTask == null)
-                throw new InvalidOperationException("The review window closed before the review started.");
-
-            if (reviewTask.IsCompleted == false)
-                reviewingViewModel.CancelReview();
-
-            return await reviewTask;
-        }
-
-        /// <summary>
         /// 소유 창과 ViewModel을 연결해 모달 창을 열고 ViewModel을 반환합니다.
         /// </summary>
         public static TViewModel ShowWindow<TWindow, TViewModel>(this ViewModelBase ownerViewModel, Func<TViewModel> createViewModel, Func<TViewModel, Task> loadAsync = null)

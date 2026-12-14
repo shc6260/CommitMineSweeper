@@ -4,15 +4,20 @@ using System.Threading;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using CommitMineSweeper.Models;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CommitMineSweeper.ViewModels
 {
     public class ReviewingViewModel : ViewModelBase, IDisposable
     {
+        internal ReviewingViewModel(ViewModelBase parentViewModel) : base(parentViewModel)
+        {
+        }
+
         private string _statusMessage;
 
         /// <summary>
-        /// 리뷰 팝업에 표시할 현재 진행 문구입니다.
+        /// 하단 진행 표시에 보여줄 현재 진행 문구입니다.
         /// </summary>
         public string StatusMessage
         {
@@ -20,6 +25,14 @@ namespace CommitMineSweeper.ViewModels
 
             set => SetProperty(ref _statusMessage, value);
         }
+
+
+        private RelayCommand _cancelCommand;
+
+        /// <summary>
+        /// 실행 중인 리뷰를 중단합니다.
+        /// </summary>
+        public RelayCommand CancelCommand => _cancelCommand ??= new RelayCommand(CancelReview, CanCancel);
 
         #region Helpers
 
@@ -80,6 +93,7 @@ namespace CommitMineSweeper.ViewModels
             finally
             {
                 _isFinished = true;
+                _cancelCommand?.NotifyCanExecuteChanged();
             }
             return result;
         }
@@ -98,12 +112,14 @@ namespace CommitMineSweeper.ViewModels
                 return;
 
             _cancellation.Cancel();
+            StatusMessage = "리뷰를 중단하는 중...";
+            _cancelCommand?.NotifyCanExecuteChanged();
         }
 
         /// <summary>
         /// 리뷰 취소 토큰 소스를 정리합니다.
         /// </summary>
-        public void Dispose() => _cancellation.Dispose(); 
+        public void Dispose() => _cancellation.Dispose();
 
         #endregion
     }
