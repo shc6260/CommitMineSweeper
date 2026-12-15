@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CommitMineSweeper.Models.Type;
 
 namespace CommitMineSweeper.Models
@@ -61,7 +60,7 @@ namespace CommitMineSweeper.Models
                     added.Add(line);
                 else
                 {
-                    // Context and metadata keep changes from different hunks from being paired.
+                    // 문맥 줄이나 헤더를 사이에 둔 변경은 서로 짝짓지 않습니다.
                     FlushChanges();
                     rows.Add(line.OldLine.HasValue && line.NewLine.HasValue
                         ? new DiffComparisonRow(line, line)
@@ -72,53 +71,5 @@ namespace CommitMineSweeper.Models
             FlushChanges();
             return rows;
         }
-    }
-
-    public sealed class DiffComparisonCell
-    {
-        internal DiffComparisonCell(DiffLine line, DiffSideType side)
-        {
-            SourceLine = line;
-            LineNumber = side == DiffSideType.Old ? line.OldLine : line.NewLine;
-            Sign = line.Sign;
-            Text = line.Text;
-            Highlights = side == DiffSideType.Old ? line.OldHighlights : line.NewHighlights;
-            Findings = line.Findings.Where(finding => finding.Side == side);
-        }
-
-        /// <summary>
-        /// 이 비교 셀을 만든 원본 diff 줄입니다.
-        /// </summary>
-        internal DiffLine SourceLine { get; }
-
-
-        /// <summary>
-        /// 이 비교 방향에서 표시할 파일 줄 번호입니다.
-        /// </summary>
-        public int? LineNumber { get; }
-
-
-        /// <summary>
-        /// 추가 또는 삭제를 나타내는 diff 기호입니다.
-        /// </summary>
-        public string Sign { get; }
-
-
-        /// <summary>
-        /// 이 비교 셀에서 표시할 코드입니다.
-        /// </summary>
-        public string Text { get; }
-
-
-        /// <summary>
-        /// 이 비교 방향에 적용할 구문 강조 범위입니다.
-        /// </summary>
-        public IReadOnlyList<DiffSyntaxSpan> Highlights { get; }
-
-
-        /// <summary>
-        /// 이 비교 셀에 해당하는 리뷰 항목입니다.
-        /// </summary>
-        public IEnumerable<ReviewFinding> Findings { get; }
     }
 }

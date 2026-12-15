@@ -9,7 +9,7 @@
     d:DataContext="{d:DesignInstance Type=viewmodels:ReviewResultsViewModel, IsDesignTimeCreatable=False}"
     mc:Ignorable="d">
     <UserControl.Resources>
-        <HierarchicalDataTemplate DataType="{x:Type viewmodels:ReviewResultGroup}" ItemsSource="{Binding Items}">
+        <HierarchicalDataTemplate DataType="{x:Type viewmodels:ReviewResultGroupViewModel}" ItemsSource="{Binding Items}">
             <HierarchicalDataTemplate.ItemContainerStyle>
                 <Style TargetType="TreeViewItem">
                     <Setter Property="Padding" Value="0" />
@@ -18,7 +18,7 @@
             <TextBlock MaxWidth="170" FontWeight="SemiBold" Text="{Binding Title}"
                        TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
         </HierarchicalDataTemplate>
-        <DataTemplate DataType="{x:Type viewmodels:ReviewResultItem}">
+        <DataTemplate DataType="{x:Type viewmodels:ReviewFindingViewModel}">
             <Button
                 Padding="6,4"
                 HorizontalContentAlignment="Left"

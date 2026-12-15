@@ -2,9 +2,9 @@ using System.Collections.Generic;
 
 namespace CommitMineSweeper.ViewModels
 {
-    public sealed class ReviewResultGroup : ViewModelBase
+    public sealed class ReviewResultGroupViewModel : ViewModelBase
     {
-        internal ReviewResultGroup(string path, IReadOnlyList<ReviewResultItem> items)
+        internal ReviewResultGroupViewModel(string path, IReadOnlyList<ReviewFindingViewModel> items)
         {
             Path = path;
             Title = $"{System.IO.Path.GetFileName(path)} · {items.Count}건";
@@ -26,7 +26,7 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// 이 파일에 연결된 리뷰 항목입니다.
         /// </summary>
-        public IReadOnlyList<ReviewResultItem> Items { get; }
+        public IReadOnlyList<ReviewFindingViewModel> Items { get; }
 
 
         private bool _isExpanded = true;

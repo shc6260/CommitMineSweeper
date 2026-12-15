@@ -136,6 +136,9 @@
     <Compile Include="Models\DiffSyntaxSpan.cs" />
     <Compile Include="Models\Type\DiffSyntaxKindType.cs" />
     <Compile Include="Models\DiffComparisonRow.cs" />
+    <Compile Include="Models\DiffComparisonCell.cs" />
+    <Compile Include="ViewModels\Diff\DiffComparisonRowViewModel.cs" />
+    <Compile Include="ViewModels\Diff\DiffLineViewModel.cs" />
     <Compile Include="Models\Type\DiffSideType.cs" />
     <Compile Include="Models\Type\ReviewFindingKindType.cs" />
     <Compile Include="Models\Type\FileEditorType.cs" />
@@ -172,8 +175,15 @@
     <Compile Include="ViewModels\DiffViewModel.cs" />
     <Compile Include="ViewModels\DiffNavigationViewModel.cs" />
     <Compile Include="ViewModels\ReviewResultsViewModel.cs" />
-    <Compile Include="ViewModels\ReviewResult\ReviewResultGroup.cs" />
-    <Compile Include="ViewModels\ReviewResult\ReviewResultItem.cs" />
+    <Compile Include="ViewModels\ReviewResult\ReviewResultGroupViewModel.cs" />
+    <Compile Include="ViewModels\ReviewResult\ReviewFindingViewModel.cs" />
+    <Compile Include="Models\AiCliReply.cs" />
+    <Compile Include="Models\AiSessionRecord.cs" />
+    <Compile Include="Services\AiSessionGroup.cs" />
+    <Compile Include="Services\AiSessionStore.cs" />
+    <Compile Include="Models\ReviewFollowUpMessage.cs" />
+    <Compile Include="Models\Type\AiSessionType.cs" />
+    <Compile Include="Services\ReviewFollowUpService.cs" />
     <Compile Include="Event\ReviewFindingEventArgs.cs" />
     <Compile Include="Views\ReviewResultsView.xaml.cs">
       <DependentUpon>ReviewResultsView.xaml</DependentUpon>

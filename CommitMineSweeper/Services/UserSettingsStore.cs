@@ -4,6 +4,7 @@ using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using CommitMineSweeper.Models;
 using CommitMineSweeper.Models.Type;
 using Newtonsoft.Json;
 
@@ -13,6 +14,7 @@ namespace CommitMineSweeper.Services
     {
         private const int MaxRecentWorkingCopies = 10;
         private static readonly ObservableCollection<string> _recentWorkingCopyPaths = new ObservableCollection<string>();
+        private static readonly object SaveGate = new object();
         private static bool _isLoaded;
 
         /// <summary>
@@ -31,6 +33,13 @@ namespace CommitMineSweeper.Services
         /// 파일을 열 때 기본으로 사용하는 앱입니다.
         /// </summary>
         internal static FileEditorType FileEditor { get; set; } = FileEditorType.WindowsDefault;
+
+
+        /// <summary>
+        /// 앱이 만들었지만 아직 지우지 못한 AI 세션입니다. 강제 종료 후 다음 실행에서 정리합니다.
+        /// 여러 스레드에서 바꾸므로 배열을 통째로 교체합니다.
+        /// </summary>
+        internal static AiSessionRecord[] PendingAiSessions { get; set; } = Array.Empty<AiSessionRecord>();
 
 
         /// <summary>
@@ -59,6 +68,7 @@ namespace CommitMineSweeper.Services
             AiProvider = AiProviderType.Codex;
             IsSideBySideDiff = false;
             FileEditor = FileEditorType.WindowsDefault;
+            PendingAiSessions = Array.Empty<AiSessionRecord>();
             _recentWorkingCopyPaths.Clear();
             AiProviderLoadError = null;
             HasRecentWorkingCopyLoadError = false;
@@ -107,6 +117,18 @@ namespace CommitMineSweeper.Services
                 Trace.TraceWarning("Could not load the file editor: {0}", ex.Message);
             }
 
+            try
+            {
+                var json = Properties.Settings.Default.PendingAiSessions;
+                PendingAiSessions = (string.IsNullOrWhiteSpace(json) ? null : JsonConvert.DeserializeObject<AiSessionRecord[]>(json))?
+                    .Where(record => record != null && !string.IsNullOrWhiteSpace(record.SessionId)).Distinct().ToArray()
+                    ?? Array.Empty<AiSessionRecord>();
+            }
+            catch (Exception ex) when (ex is JsonException || IsSettingsAccessError(ex))
+            {
+                Trace.TraceWarning("Could not load pending AI sessions: {0}", ex.Message);
+            }
+
             _isLoaded = true;
         }
 
@@ -118,18 +140,23 @@ namespace CommitMineSweeper.Services
             if (!_isLoaded)
                 return;
 
-            try
+            // AI 세션 기록은 CLI 출력 스레드에서도 저장하므로 동시에 쓰지 않도록 막습니다.
+            lock (SaveGate)
             {
-                var settings = Properties.Settings.Default;
-                settings.AiProvider = AiProvider.ToString();
-                settings.RecentWorkingCopyPaths = JsonConvert.SerializeObject(RecentWorkingCopyPaths);
-                settings.IsSideBySideDiff = IsSideBySideDiff;
-                settings.FileEditor = FileEditor.ToString();
-                settings.Save();
-            }
-            catch (Exception ex) when (IsSettingsAccessError(ex))
-            {
-                Trace.TraceWarning("Could not save user settings: {0}", ex.Message);
+                try
+                {
+                    var settings = Properties.Settings.Default;
+                    settings.AiProvider = AiProvider.ToString();
+                    settings.RecentWorkingCopyPaths = JsonConvert.SerializeObject(RecentWorkingCopyPaths.ToArray());
+                    settings.IsSideBySideDiff = IsSideBySideDiff;
+                    settings.FileEditor = FileEditor.ToString();
+                    settings.PendingAiSessions = JsonConvert.SerializeObject(PendingAiSessions);
+                    settings.Save();
+                }
+                catch (Exception ex) when (IsSettingsAccessError(ex))
+                {
+                    Trace.TraceWarning("Could not save user settings: {0}", ex.Message);
+                }
             }
         }
 

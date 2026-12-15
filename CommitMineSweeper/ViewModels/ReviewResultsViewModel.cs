@@ -11,19 +11,19 @@ namespace CommitMineSweeper.ViewModels
     {
         #region Fields
 
-        private readonly List<ReviewResultItem> _items = new List<ReviewResultItem>();
+        private readonly List<ReviewFindingViewModel> _items = new List<ReviewFindingViewModel>();
         private int _selectedIndex = -1;
 
         #endregion
 
         #region Bindable Properties
 
-        private IReadOnlyList<ReviewResultGroup> _groups = Array.Empty<ReviewResultGroup>();
+        private IReadOnlyList<ReviewResultGroupViewModel> _groups = Array.Empty<ReviewResultGroupViewModel>();
 
         /// <summary>
         /// 리뷰 결과 트리에 표시할 파일별 그룹입니다.
         /// </summary>
-        public IReadOnlyList<ReviewResultGroup> Groups
+        public IReadOnlyList<ReviewResultGroupViewModel> Groups
         {
             get => _groups;
 
@@ -62,12 +62,12 @@ namespace CommitMineSweeper.ViewModels
         public RelayCommand NextCommand => _nextCommand ??= new RelayCommand(() => NavigateTo(_selectedIndex + 1), () => _selectedIndex + 1 < _items.Count);
 
 
-        private RelayCommand<ReviewResultItem> _navigateToFindingCommand;
+        private RelayCommand<ReviewFindingViewModel> _navigateToFindingCommand;
 
         /// <summary>
         /// 트리에서 선택한 리뷰 항목으로 이동합니다.
         /// </summary>
-        public RelayCommand<ReviewResultItem> NavigateToFindingCommand => _navigateToFindingCommand ??= new RelayCommand<ReviewResultItem>(NavigateToFinding);
+        public RelayCommand<ReviewFindingViewModel> NavigateToFindingCommand => _navigateToFindingCommand ??= new RelayCommand<ReviewFindingViewModel>(NavigateToFinding);
 
         #endregion
 
@@ -77,23 +77,13 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// diff에 연결된 리뷰 항목을 파일별로 묶어 트리를 구성합니다.
         /// </summary>
-        internal void SetResults(IEnumerable<string> paths, IDictionary<string, IList<DiffLine>> diffs)
+        internal void SetResults(IEnumerable<ReviewFindingViewModel> items)
         {
             Clear();
-            var groups = new List<ReviewResultGroup>();
-            foreach (var path in paths)
-            {
-                if (!diffs.TryGetValue(path, out var lines))
-                    continue;
-
-                var items = lines.SelectMany(line => line.Findings).Select(finding => new ReviewResultItem(finding)).ToList();
-                if (items.Count == 0)
-                    continue;
-
-                groups.Add(new ReviewResultGroup(path, items));
-                _items.AddRange(items);
-            }
-            Groups = groups;
+            _items.AddRange(items);
+            Groups = _items.GroupBy(item => item.Finding.Path, StringComparer.OrdinalIgnoreCase)
+                .Select(group => new ReviewResultGroupViewModel(group.Key, group.ToList()))
+                .ToList();
             OnPropertyChanged(nameof(HasItems));
             NotifyNavigationChanged();
         }
@@ -105,7 +95,7 @@ namespace CommitMineSweeper.ViewModels
         {
             _items.Clear();
             _selectedIndex = -1;
-            Groups = Array.Empty<ReviewResultGroup>();
+            Groups = Array.Empty<ReviewResultGroupViewModel>();
             OnPropertyChanged(nameof(HasItems));
             NotifyNavigationChanged();
         }
@@ -113,7 +103,7 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// 트리 항목을 전체 항목 목록의 위치로 찾아 이동합니다.
         /// </summary>
-        private void NavigateToFinding(ReviewResultItem item) => NavigateTo(_items.IndexOf(item));
+        private void NavigateToFinding(ReviewFindingViewModel item) => NavigateTo(_items.IndexOf(item));
 
         /// <summary>
         /// 지정한 항목을 선택하고 해당 줄로 이동을 요청합니다.
@@ -129,6 +119,7 @@ namespace CommitMineSweeper.ViewModels
             _selectedIndex = index;
             var item = _items[index];
             item.IsCurrent = true;
+            item.IsExpanded = true;
             var group = Groups.First(groupItem => groupItem.Items.Contains(item));
             group.IsExpanded = true;
             NotifyNavigationChanged();

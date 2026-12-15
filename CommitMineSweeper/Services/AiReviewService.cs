@@ -21,21 +21,47 @@ namespace CommitMineSweeper.Services
         private const string MarkdownFence = "```";
 
         /// <summary>
-        /// diff를 AI CLI에 전달하고 정해진 형식의 리뷰 결과로 변환합니다.
+        /// 이 서비스가 실행하는 AI CLI 종류입니다.
         /// </summary>
-        internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath,
+        internal abstract AiProviderType Provider { get; }
+
+        /// <summary>
+        /// diff를 AI CLI에 전달하고 정해진 형식의 리뷰 결과로 변환합니다.
+        /// 리뷰 세션은 sessions 묶음에 기록해 리뷰 결과가 사라질 때 지웁니다.
+        /// </summary>
+        internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath, AiSessionGroup sessions,
             IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(diffText))
                 return CreateEmptyDiffResult();
 
-            var response = await ExecuteAsync(AiReviewPrompt.Create(diffText), workingCopyPath, false, progress, cancellationToken);
+            var reply = await ExecuteAsync(AiReviewPrompt.Create(diffText), workingCopyPath, AiSessionType.New, null,
+                CreateSessionRecorder(sessions), progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(response))
+            if (string.IsNullOrWhiteSpace(reply.Text))
                 throw new InvalidOperationException("AI 리뷰 결과가 비어 있습니다.");
 
-            return ParseReviewResult(response);
+            var result = ParseReviewResult(reply.Text);
+            result.SessionId = reply.SessionId;
+            return result;
+        }
+
+        /// <summary>
+        /// 리뷰 항목에 대한 질문을 보내고 일반 텍스트 답변을 받습니다.
+        /// sessionType이 Fork나 Resume이면 sessionId 세션을 이어 갑니다.
+        /// </summary>
+        internal async Task<AiCliReply> AskAsync(string prompt, string workingCopyPath, AiSessionType sessionType, string sessionId,
+            AiSessionGroup sessions, IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var reply = await ExecuteAsync(prompt, workingCopyPath, sessionType, sessionId,
+                CreateSessionRecorder(sessions), progress, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(reply.Text))
+                throw new InvalidOperationException("AI 답변이 비어 있습니다.");
+
+            return reply;
         }
 
         /// <summary>
@@ -48,9 +74,9 @@ namespace CommitMineSweeper.Services
             Directory.CreateDirectory(directory);
             try
             {
-                var response = await ExecuteAsync(ConnectionTestPrompt, directory, true, null, cancellationToken);
+                var reply = await ExecuteAsync(ConnectionTestPrompt, directory, AiSessionType.None, null, null, null, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!string.Equals(response?.Trim(), "CONNECTION_OK", StringComparison.Ordinal))
+                if (!string.Equals(reply.Text?.Trim(), "CONNECTION_OK", StringComparison.Ordinal))
                     throw new InvalidOperationException("연결 테스트에서 예상한 응답을 받지 못했습니다. CLI 로그인과 이용 가능 상태를 확인하세요.");
             }
             finally
@@ -63,9 +89,25 @@ namespace CommitMineSweeper.Services
 
         /// <summary>
         /// AI 제공자별 CLI 실행과 응답 처리를 구현합니다.
+        /// sessionType이 None이면 연결 테스트로 보고 세션을 저장하지 않습니다.
+        /// 세션 ID를 알게 되면 응답을 기다리지 않고 바로 sessionStarted로 알립니다.
+        /// 중간에 취소돼도 만들어진 세션을 지울 수 있게 하기 위해서입니다.
         /// </summary>
-        protected abstract Task<string> ExecuteAsync(string prompt, string workingCopyPath, bool connectionTest,
-            IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken);
+        protected abstract Task<AiCliReply> ExecuteAsync(string prompt, string workingCopyPath, AiSessionType sessionType, string sessionId,
+            Action<string> sessionStarted, IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// CLI가 알려 준 세션을 지울 목록과 리뷰별 묶음에 기록하는 콜백을 만듭니다.
+        /// </summary>
+        private Action<string> CreateSessionRecorder(AiSessionGroup sessions) => sessionId =>
+        {
+            if (!Guid.TryParse(sessionId, out _))
+                return;
+
+            var record = new AiSessionRecord(Provider, sessionId);
+            AiSessionStore.Remember(record);
+            sessions?.Add(record);
+        };
 
         /// <summary>
         /// CLI의 오류 메시지를 연결 실패 유형으로 분류합니다.

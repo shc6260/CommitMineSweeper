@@ -21,6 +21,42 @@
             </Style.Triggers>
         </Style>
 
+        <BooleanToVisibilityConverter x:Key="FindingVisibilityConverter" />
+
+        <!--  재질문 대화의 한 메시지: 질문은 오른쪽, 답변은 왼쪽, 오류 안내는 흐리게 표시  -->
+        <DataTemplate x:Key="ReviewFollowUpMessageTemplate">
+            <Border Margin="0,2,60,2" Padding="8,4" HorizontalAlignment="Left"
+                    Background="{StaticResource MutedSurfaceBrush}" CornerRadius="6">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsUser}" Value="True">
+                                <Setter Property="Margin" Value="60,2,0,2" />
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                                <Setter Property="BorderThickness" Value="1" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <!--  답변을 복사할 수 있도록 읽기 전용 TextBox로 표시  -->
+                <TextBox Background="Transparent" BorderThickness="0" IsReadOnly="True" Padding="0"
+                         Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap">
+                    <TextBox.Style>
+                        <Style TargetType="TextBox">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
+            </Border>
+        </DataTemplate>
+
+        <!--  리뷰 항목 카드: 머리 부분을 클릭하면 재질문 대화와 입력창을 펼침  -->
         <DataTemplate x:Key="ReviewFindingTemplate">
             <Border Margin="20,4,6,4" BorderThickness="3,0,0,0" Padding="8,4">
                 <Border.Style>
@@ -36,9 +72,50 @@
                     </Style>
                 </Border.Style>
                 <StackPanel>
-                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding RelatedLocation}" TextWrapping="Wrap" Foreground="{StaticResource DiffMetadataBrush}" />
+                    <StackPanel Background="Transparent" Cursor="Hand" ToolTip="클릭하면 이 항목에 질문할 수 있습니다.">
+                        <StackPanel.InputBindings>
+                            <MouseBinding Command="{Binding ToggleCommand}" Gesture="LeftClick" />
+                        </StackPanel.InputBindings>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource DiffMetadataBrush}">
+                                <Run Text="{Binding ConversationStatus, Mode=OneWay}" />
+                                <Run>
+                                    <Run.Style>
+                                        <Style TargetType="Run">
+                                            <Setter Property="Text" Value="▸" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                    <Setter Property="Text" Value="▾" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Run.Style>
+                                </Run>
+                            </TextBlock>
+                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding RelatedLocation}" TextWrapping="Wrap" Foreground="{StaticResource DiffMetadataBrush}" />
+                    </StackPanel>
+
+                    <StackPanel Margin="0,6,0,2" Visibility="{Binding IsExpanded, Converter={StaticResource FindingVisibilityConverter}}">
+                        <Border Margin="0,0,0,4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" />
+                        <ItemsControl ItemsSource="{Binding Messages}" ItemTemplate="{StaticResource ReviewFollowUpMessageTemplate}" />
+                        <DockPanel Margin="0,2" Visibility="{Binding IsAsking, Converter={StaticResource FindingVisibilityConverter}}">
+                            <Button Margin="8,0,0,0" Padding="8,1" Command="{Binding CancelCommand}" Content="중단" DockPanel.Dock="Right" />
+                            <TextBlock VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}"
+                                       Text="{Binding AskingStatus}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AskingStatus}" />
+                        </DockPanel>
+                        <DockPanel Margin="0,4,0,0">
+                            <Button Margin="6,0,0,0" Padding="12,2" Command="{Binding AskCommand}" Content="보내기" DockPanel.Dock="Right" />
+                            <TextBox MinHeight="26" VerticalContentAlignment="Center" AutomationProperties.Name="리뷰 항목에 질문"
+                                     Text="{Binding Question, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding AskCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </DockPanel>
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </DataTemplate>

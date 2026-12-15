@@ -57,5 +57,13 @@ namespace CommitMineSweeper.Properties
             get { return (bool)this["IsSideBySideDiff"]; }
             set { this["IsSideBySideDiff"] = value; }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("[]")]
+        public string PendingAiSessions
+        {
+            get { return (string)this["PendingAiSessions"]; }
+            set { this["PendingAiSessions"] = value; }
+        }
     }
 }

@@ -51,7 +51,7 @@ namespace CommitMineSweeper.Views
         private void DiffLine_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
             var row = (FrameworkElement)sender;
-            var line = row.DataContext as DiffLine ?? (row.DataContext as DiffComparisonCell)?.SourceLine;
+            var line = (row.DataContext as DiffLineViewModel)?.Line;
             var fileOpen = (DataContext as DiffViewModel)?.CreateFileOpen(line);
             if (fileOpen == null)
             {
@@ -89,12 +89,13 @@ namespace CommitMineSweeper.Views
             if (request == null)
                 return null;
 
-            if (DiffList.Items.Contains(request.Line))
-                return request.Line;
+            var line = DiffList.Items.OfType<DiffLineViewModel>().FirstOrDefault(item => ReferenceEquals(item.Line, request.Line));
+            if (line != null)
+                return line;
 
-            return DiffList.Items.OfType<DiffComparisonRow>().FirstOrDefault(row =>
-                ReferenceEquals(row.Before?.SourceLine, request.Line) ||
-                ReferenceEquals(row.After?.SourceLine, request.Line));
+            return DiffList.Items.OfType<DiffComparisonRowViewModel>().FirstOrDefault(row =>
+                ReferenceEquals(row.Before?.Line, request.Line) ||
+                ReferenceEquals(row.After?.Line, request.Line));
         }
     }
 }

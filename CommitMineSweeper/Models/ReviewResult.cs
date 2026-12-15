@@ -50,7 +50,10 @@ namespace CommitMineSweeper.Models
         public IReadOnlyList<ReviewFinding> Findings { get; }
 
         // 리뷰 응답을 처리하지 못했음을 나타내는 내부 상태.
-        public bool Failed { get; set; } 
+        public bool Failed { get; set; }
+
+        // 항목별 재질문 때 분기할 리뷰 세션 ID. CLI가 알려 주지 않으면 null.
+        public string SessionId { get; set; }
 
         #endregion
     }

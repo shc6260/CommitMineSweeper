@@ -42,6 +42,7 @@ namespace CommitMineSweeper.ViewModels
         private readonly SvnCommitService _svnCommitService = new SvnCommitService();
         private string _commitMessageDraft;
         private string _suggestedCommitMessage;
+        private ReviewFollowUpService _followUps;
 
         #endregion
 
@@ -439,6 +440,7 @@ namespace CommitMineSweeper.ViewModels
         /// </summary>
         private void ResetReview()
         {
+            ReplaceFollowUps(null);
             CommitDecision = CommitDecisionType.Blocked;
             Diff.ClearReview();
             ReviewResults.Clear();
@@ -470,6 +472,9 @@ namespace CommitMineSweeper.ViewModels
                 StatusMessage = "AI 리뷰 중... 진행 중에도 파일과 diff를 확인할 수 있습니다.";
                 ReviewResult completedReview = null;
                 IDictionary<string, IList<DiffLine>> completedDiffs = null;
+                ReviewFollowUpService completedFollowUps = null;
+                // 이 리뷰와 재질문이 만든 AI 세션입니다. 리뷰 결과가 사라질 때 함께 지웁니다.
+                var sessions = new AiSessionGroup();
                 List<string> unmatched = null;
 
                 var reviewingResult = await reviewing.RunAsync(async (progress, cancellationToken) =>
@@ -486,7 +491,7 @@ namespace CommitMineSweeper.ViewModels
 
                     progress.Report(new ReviewProgressUpdate("AI가 변경사항을 리뷰하는 중..."));
 
-                    var result = await Settings.ReviewService.ReviewAsync(input.ToString(), SelectedWorkingCopyPath, progress, cancellationToken);
+                    var result = await Settings.ReviewService.ReviewAsync(input.ToString(), SelectedWorkingCopyPath, sessions, progress, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
 
                     if (result.Failed)
@@ -497,6 +502,8 @@ namespace CommitMineSweeper.ViewModels
                     cancellationToken.ThrowIfCancellationRequested();
                     unmatched = new List<string>();
 
+                    // 항목별 재질문은 이 리뷰의 세션을 분기해서 이어 갑니다.
+                    completedFollowUps = new ReviewFollowUpService(Settings.ReviewService, SelectedWorkingCopyPath, result.SessionId, diffs, sessions);
                     foreach (var finding in result.Findings)
                     {
                         var line = FindChangedLine(linesByPath, finding);
@@ -512,17 +519,26 @@ namespace CommitMineSweeper.ViewModels
 
                 if (reviewingResult.IsCancelled)
                 {
+                    completedFollowUps?.Dispose();
+                    _ = sessions.DeleteAllAsync();
                     StatusMessage = "리뷰를 중단했습니다.";
                     return;
                 }
 
                 if (reviewingResult.Error != null)
                 {
+                    completedFollowUps?.Dispose();
+                    _ = sessions.DeleteAllAsync();
                     throw reviewingResult.Error;
                 }
 
-                Diff.SetReviewedDiffs(completedDiffs);
-                ReviewResults.SetResults(paths, completedDiffs);
+                ReplaceFollowUps(completedFollowUps);
+                var items = paths.SelectMany(path => completedDiffs[path])
+                    .SelectMany(line => line.Findings)
+                    .Select(finding => new ReviewFindingViewModel(finding, completedFollowUps))
+                    .ToList();
+                Diff.SetReviewedDiffs(completedDiffs, items);
+                ReviewResults.SetResults(items);
                 _suggestedCommitMessage = completedReview.SuggestedCommitMessage;
                 RiskLevel = completedReview.RiskLevel;
                 CommitDecision = completedReview.CommitDecision.ToCommitDecisionType();
@@ -552,12 +568,28 @@ namespace CommitMineSweeper.ViewModels
         }
 
         /// <summary>
-        /// 실행 중인 AI 리뷰가 있으면 중단을 요청합니다.
+        /// 실행 중인 AI 리뷰와 항목별 재질문이 있으면 모두 중단합니다.
         /// </summary>
-        internal void CancelReview() => Reviewing?.CancelReview();
+        internal void CancelAiRequests()
+        {
+            Reviewing?.CancelReview();
+            _followUps?.CancelAll();
+        }
 
         /// <summary>
-        /// 리뷰 항목이 있는 파일을 선택하고 해당 diff 줄로 이동합니다.
+        /// 현재 리뷰의 재질문 서비스를 바꾸고, 이전 리뷰에서 진행 중인 재질문은 중단합니다.
+        /// </summary>
+        private void ReplaceFollowUps(ReviewFollowUpService followUps)
+        {
+            if (ReferenceEquals(_followUps, followUps))
+                return;
+
+            _followUps?.Dispose();
+            _followUps = followUps;
+        }
+
+        /// <summary>
+        /// 리뷰 항목이 있는 파일을 선택하고 해당 diff 줄로 이동한 뒤 대화를 펼칩니다.
         /// </summary>
         private void OnReviewFindingSelected(object sender, ReviewFindingEventArgs args)
         {

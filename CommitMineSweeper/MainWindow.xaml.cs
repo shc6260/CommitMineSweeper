@@ -24,7 +24,7 @@ namespace CommitMineSweeper
             if (!e.Cancel && DataContext is MainViewModel closingViewModel)
             {
                 closingViewModel.Settings.CancelConnectionTest();
-                closingViewModel.CancelReview();
+                closingViewModel.CancelAiRequests();
             }
         }
     }
