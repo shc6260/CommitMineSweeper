@@ -1,0 +1,52 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="CommitMineSweeper" Manufacturer="shc6260"
+           Version="!(bind.fileVersion.AppExe)" Scope="perMachine"
+           UpgradeCode="1FCE20EA-4445-48F2-830B-4CBC5B1059B8">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <!-- Skip the sample license in both directions. -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg"
+               Condition="NOT Installed AND NOT PATCH" Order="100" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="100" />
+    </UI>
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="CommitMineSweeper" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="CommitMineSweeper" Level="1">
+      <ComponentGroupRef Id="ApplicationFiles" />
+    </Feature>
+
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Component Bitness="always64">
+        <RegistryKey Root="HKLM" Key="SOFTWARE\CommitMineSweeper">
+          <RegistryValue Name="InstallPath" Type="string" Value="[INSTALLFOLDER]" />
+          <RegistryValue Name="ExecutablePath" Type="string" Value="[#AppExe]" />
+          <RegistryValue Name="Version" Type="string" Value="[ProductVersion]" />
+        </RegistryKey>
+        <File Id="AppExe" Source="$(var.AppDir)\CommitMineSweeper.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder"
+                    Name="CommitMineSweeper" WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+        </File>
+      </Component>
+      <Component><File Source="$(var.AppDir)\CommitMineSweeper.exe.config" /></Component>
+      <Component><File Source="$(var.AppDir)\CommunityToolkit.Mvvm.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\ICSharpCode.AvalonEdit.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\Microsoft.Bcl.AsyncInterfaces.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\Microsoft.Xaml.Behaviors.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\Newtonsoft.Json.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\System.Buffers.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\System.ComponentModel.Annotations.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\System.Memory.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\System.Numerics.Vectors.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\System.Runtime.CompilerServices.Unsafe.dll" /></Component>
+      <Component><File Source="$(var.AppDir)\System.Threading.Tasks.Extensions.dll" /></Component>
+    </ComponentGroup>
+  </Package>
+</Wix>
