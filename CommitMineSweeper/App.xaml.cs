@@ -1,7 +1,13 @@
 using System;
+using System.IO;
+using System.Text;
 using System.Windows;
+using CommitMineSweeper.Models;
+using CommitMineSweeper.Models.Dto;
 using CommitMineSweeper.Services;
 using CommitMineSweeper.ViewModels;
+using CommitMineSweeper.Views;
+using Newtonsoft.Json;
 
 namespace CommitMineSweeper
 {
@@ -10,18 +16,24 @@ namespace CommitMineSweeper
     /// </summary>
     public partial class App : Application
     {
+        private const string ReviewArgument = "--review";
+
         /// <summary>
         /// 사용자 설정을 불러오고 메인 화면을 시작합니다.
         /// </summary>
-        protected override void OnStartup(StartupEventArgs e)
+        protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
 
-            // An old hook registration must never interpret this app as a successful hook.
+            ExternalReview request = null;
             if (e.Args.Length != 0)
             {
-                Shutdown(1);
-                return;
+                request = ReceiveExternalReview(e.Args);
+                if (request == null)
+                {
+                    Shutdown(1);
+                    return;
+                }
             }
 
             UserSettingsStore.Load();
@@ -31,6 +43,31 @@ namespace CommitMineSweeper
             var window = new MainWindow();
             window.DataContext = viewModel;
             window.Show();
+            await viewModel.LoadInitialWorkingCopyAsync(request);
+        }
+
+        /// <summary>기존 SVN 훅 인자는 거부하고 외부 리뷰 수신 결과만 반환합니다.</summary>
+        private ExternalReview ReceiveExternalReview(string[] args)
+        {
+            if (args.Length != 2 || args[0] != ReviewArgument)
+                return null;
+
+            try
+            {
+                var json = File.ReadAllText(args[1], new UTF8Encoding(false, true));
+                var dto = JsonConvert.DeserializeObject<ExternalReviewDto>(json);
+                return ExternalReview.From(dto);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                                       ex is ArgumentException || ex is NotSupportedException ||
+                                       ex is JsonException || ex is FormatException)
+            {
+                var message = "외부 리뷰 파일을 읽을 수 없습니다." + Environment.NewLine + ex.Message;
+                // 메인 창을 열기 전 오류 팝업이 닫혀도 실패 코드를 반환합니다.
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                new MessageWindow(message, MessageWindowButtonMode.Ok).ShowDialog();
+                return null;
+            }
         }
 
         /// <summary>

@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using CommitMineSweeper.Event;
@@ -150,24 +151,8 @@ namespace CommitMineSweeper.ViewModels
         }
 
 
-        private ReadOnlyObservableCollection<string> _recentWorkingCopyPaths;
-
-        /// <summary>
-        /// 최근 작업 복사본 목록입니다. 처음 참조할 때 첫 항목을 선택합니다.
-        /// </summary>
-        public ReadOnlyObservableCollection<string> RecentWorkingCopyPaths
-        {
-            get
-            {
-                if (_recentWorkingCopyPaths == null)
-                {
-                    _recentWorkingCopyPaths = UserSettingsStore.RecentWorkingCopyPaths;
-                    SelectedWorkingCopyPath = _recentWorkingCopyPaths.FirstOrDefault();
-                }
-
-                return _recentWorkingCopyPaths;
-            }
-        }
+        /// <summary>최근 작업 복사본 목록입니다.</summary>
+        public ReadOnlyObservableCollection<string> RecentWorkingCopyPaths => UserSettingsStore.RecentWorkingCopyPaths;
 
 
         private string _selectedWorkingCopyPath;
@@ -360,10 +345,17 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+        /// <summary>외부 리뷰가 있으면 최근 폴더 대신 전달받은 작업 폴더를 엽니다.</summary>
+        internal Task LoadInitialWorkingCopyAsync(ExternalReview request)
+        {
+            var path = request?.WorkingCopyPath ?? RecentWorkingCopyPaths.FirstOrDefault();
+            return path == null ? Task.CompletedTask : OpenWorkingCopyAsync(path, null, request);
+        }
+
         /// <summary>
         /// 진행 팝업으로 작업 복사본을 열고, 실패하면 이전 경로를 복구합니다.
         /// </summary>
-        internal async Task OpenWorkingCopyAsync(string path, string previousPath)
+        internal async Task OpenWorkingCopyAsync(string path, string previousPath, ExternalReview request = null)
         {
             if (IsWorkingCopyBusy)
                 return;
@@ -372,13 +364,16 @@ namespace CommitMineSweeper.ViewModels
             StatusMessage = "변경 파일을 불러오는 중...";
             try
             {
-                await RunInProgressAsync(StatusMessage, LoadWorkingCopyAsync(path, previousPath));
+                await RunInProgressAsync(StatusMessage, LoadWorkingCopyAsync(path, previousPath, request));
             }
             catch (Exception ex)
             {
-                SelectedWorkingCopyPath = previousPath;
+                if (request == null)
+                    SelectedWorkingCopyPath = previousPath;
+                else
+                    ResetReview();
 
-                StatusMessage = "SVN 작업 복사본을 불러오지 못했습니다.";
+                StatusMessage = request == null ? "SVN 작업 복사본을 불러오지 못했습니다." : "외부 리뷰를 불러오지 못했습니다.";
                 this.ShowOk(StatusMessage + Environment.NewLine + ex.Message);
             }
             finally
@@ -390,7 +385,7 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// SVN 변경 목록을 조회하고 UI 스레드에서 파일 행을 다시 구성합니다.
         /// </summary>
-        private async Task LoadWorkingCopyAsync(string path, string previousPath)
+        private async Task LoadWorkingCopyAsync(string path, string previousPath, ExternalReview request)
         {
             path = UserSettingsStore.ResolveWorkingCopyPath(path);
             var paths = await Task.Run(() => _svnDiffService.GetChangedFilePaths(path));
@@ -405,6 +400,7 @@ namespace CommitMineSweeper.ViewModels
             if (!string.Equals(previousPath, path, StringComparison.OrdinalIgnoreCase))
                 _commitMessageDraft = null;
 
+            UserSettingsStore.RememberWorkingCopy(path);
             SetProperty(ref _selectedWorkingCopyPath, path, nameof(SelectedWorkingCopyPath));
 
             foreach (var filePath in paths)
@@ -414,11 +410,15 @@ namespace CommitMineSweeper.ViewModels
                 InnerFiles.Add(file);
             }
 
+            if (request != null)
+            {
+                await ApplyExternalReviewAsync(request);
+                return;
+            }
+
             SelectedFile = Files.FirstOrDefault();
             StatusMessage = Files.Count == 0 ? "이 작업 복사본에 리뷰할 변경 파일이 없습니다." :
                 $"변경 파일 {Files.Count}개를 불러왔습니다.";
-
-            UserSettingsStore.RememberWorkingCopy(path);
         }
 
         #endregion
@@ -475,14 +475,11 @@ namespace CommitMineSweeper.ViewModels
                 ReviewFollowUpService completedFollowUps = null;
                 // 이 리뷰와 재질문이 만든 AI 세션입니다. 리뷰 결과가 사라질 때 함께 지웁니다.
                 var sessions = new AiSessionGroup();
-                List<string> unmatched = null;
 
                 var reviewingResult = await reviewing.RunAsync(async (progress, cancellationToken) =>
                 {
                     progress.Report(new ReviewProgressUpdate("변경 파일 diff 수집 중..."));
-                    var diffs = await Task.Run(() => paths.ToDictionary(path => path,
-                        path => _svnDiffService.CreateDiff(path, SelectedWorkingCopyPath, cancellationToken),
-                        StringComparer.OrdinalIgnoreCase), cancellationToken);
+                    var diffs = await LoadDiffsAsync(paths, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
 
                     var input = new StringBuilder();
@@ -497,22 +494,9 @@ namespace CommitMineSweeper.ViewModels
                     if (result.Failed)
                         throw new InvalidOperationException(result.Summary);
 
-                    var linesByPath = await Task.Run(() => diffs.ToDictionary(item => item.Key,
-                        item => DiffSyntaxHighlighter.Parse(item.Key, item.Value), StringComparer.OrdinalIgnoreCase), cancellationToken);
+                    var linesByPath = await ParseDiffsAsync(diffs, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
-                    unmatched = new List<string>();
-
-                    // 항목별 재질문은 이 리뷰의 세션을 분기해서 이어 갑니다.
                     completedFollowUps = new ReviewFollowUpService(Settings.ReviewService, SelectedWorkingCopyPath, result.SessionId, diffs, sessions);
-                    foreach (var finding in result.Findings)
-                    {
-                        var line = FindChangedLine(linesByPath, finding);
-                        if (line != null)
-                            line.Findings.Add(finding);
-                        else
-                            unmatched.Add(finding.DisplayText);
-                    }
-
                     completedReview = result;
                     completedDiffs = linesByPath;
                 });
@@ -532,20 +516,7 @@ namespace CommitMineSweeper.ViewModels
                     throw reviewingResult.Error;
                 }
 
-                ReplaceFollowUps(completedFollowUps);
-                var items = paths.SelectMany(path => completedDiffs[path])
-                    .SelectMany(line => line.Findings)
-                    .Select(finding => new ReviewFindingViewModel(finding, completedFollowUps))
-                    .ToList();
-                Diff.SetReviewedDiffs(completedDiffs, items);
-                ReviewResults.SetResults(items);
-                _suggestedCommitMessage = completedReview.SuggestedCommitMessage;
-                RiskLevel = completedReview.RiskLevel;
-                CommitDecision = completedReview.CommitDecision.ToCommitDecisionType();
-                ReviewSummary = completedReview.Summary + (unmatched.Count == 0 ? string.Empty : Environment.NewLine + "변경 줄 연결 확인 필요" + Environment.NewLine + string.Join(Environment.NewLine, unmatched));
-                HasReviewResult = true;
-                await Diff.LoadAsync(SelectedFile?.Path, SelectedWorkingCopyPath);
-
+                await ApplyReviewResultAsync(paths, completedReview, completedDiffs, completedFollowUps);
                 StatusMessage = "리뷰가 완료되었습니다.";
                 Settings.MarkReviewSucceeded();
             }
@@ -565,6 +536,79 @@ namespace CommitMineSweeper.ViewModels
                 Reviewing = null;
                 IsReviewing = false;
             }
+        }
+
+        /// <summary>SVN 변경 목록에 실제로 있는 파일만 선택하고 전달받은 결과를 연결합니다.</summary>
+        private async Task ApplyExternalReviewAsync(ExternalReview request)
+        {
+            var targets = new HashSet<string>(request.Files, StringComparer.OrdinalIgnoreCase);
+            var selected = Files.Where(file => targets.Contains(file.Path)).ToArray();
+            var paths = selected.Select(file => file.Path).ToArray();
+            if (paths.Length != targets.Count)
+            {
+                var missing = targets.Except(paths, StringComparer.OrdinalIgnoreCase);
+                throw new InvalidDataException("SVN 변경 목록에 없는 파일:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
+            }
+
+            var diffs = await LoadDiffsAsync(paths, CancellationToken.None);
+            var lines = await ParseDiffsAsync(diffs, CancellationToken.None);
+
+            foreach (var file in selected)
+                file.IsSelectedForCommit = true;
+
+            // 외부 세션은 소유하지 않으며 추가 질문 시 앱에서 새 세션을 시작합니다.
+            var followUps = new ReviewFollowUpService(Settings.ReviewService, SelectedWorkingCopyPath, null, diffs, new AiSessionGroup());
+            await ApplyReviewResultAsync(paths, request.Result, lines, followUps);
+            StatusMessage = "외부 리뷰를 불러왔습니다.";
+        }
+
+        /// <summary>선택한 파일의 현재 SVN diff를 수집합니다.</summary>
+        private Task<Dictionary<string, string>> LoadDiffsAsync(string[] paths, CancellationToken cancellationToken)
+        {
+            var directory = SelectedWorkingCopyPath;
+            return Task.Run(() => paths.ToDictionary(path => path,
+                path => _svnDiffService.CreateDiff(path, directory, cancellationToken),
+                StringComparer.OrdinalIgnoreCase), cancellationToken);
+        }
+
+        /// <summary>파일별 diff를 구문 강조가 적용된 줄 목록으로 변환합니다.</summary>
+        private static Task<Dictionary<string, IList<DiffLine>>> ParseDiffsAsync(
+            IReadOnlyDictionary<string, string> diffs, CancellationToken cancellationToken)
+        {
+            return Task.Run(() => diffs.ToDictionary(item => item.Key,
+                item => DiffSyntaxHighlighter.Parse(item.Key, item.Value), StringComparer.OrdinalIgnoreCase), cancellationToken);
+        }
+
+        /// <summary>내부 및 외부 리뷰 결과를 변경 줄, 트리, 커밋 메시지 초안에 반영합니다.</summary>
+        private async Task ApplyReviewResultAsync(string[] paths, ReviewResult result,
+            IDictionary<string, IList<DiffLine>> linesByPath, ReviewFollowUpService followUps)
+        {
+            var unmatched = new List<string>();
+            foreach (var finding in result.Findings)
+            {
+                var line = FindChangedLine(linesByPath, finding);
+                if (line != null)
+                    line.Findings.Add(finding);
+                else
+                    unmatched.Add(finding.DisplayText);
+            }
+
+            ReplaceFollowUps(followUps);
+            var items = paths.SelectMany(path => linesByPath[path])
+                .SelectMany(line => line.Findings)
+                .Select(finding => new ReviewFindingViewModel(finding, followUps))
+                .ToList();
+            Diff.SetReviewedDiffs(linesByPath, items);
+            ReviewResults.SetResults(items);
+            _suggestedCommitMessage = result.SuggestedCommitMessage;
+            RiskLevel = result.RiskLevel;
+            CommitDecision = result.CommitDecision.ToCommitDecisionType();
+            ReviewSummary = result.Summary + (unmatched.Count == 0 ? string.Empty : Environment.NewLine + "변경 줄 연결 확인 필요" + Environment.NewLine + string.Join(Environment.NewLine, unmatched));
+            HasReviewResult = true;
+            if (SelectedFile == null)
+                SelectedFile = Files.FirstOrDefault(file => file.IsSelectedForCommit);
+            else
+                await Diff.LoadAsync(SelectedFile.Path, SelectedWorkingCopyPath);
         }
 
         /// <summary>
