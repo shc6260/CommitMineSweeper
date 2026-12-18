@@ -6,6 +6,8 @@ AI는 확률적으로 응답하기 때문에 그럴듯한 답변도 실제 코�
 
 ## 사용 흐름
 
+Codex 또는 Claude Code에서 리뷰를 시작하려면 [CommitMineSweeper 플러그인 설치 및 사용법](plugins/commitminesweeper/README.md)을 참고하세요.
+
 1. 앱을 직접 실행한 뒤 **폴더 선택**에서 SVN 작업 복사본을 선택합니다. TortoiseSVN 훅을 등록할 필요는 없습니다.
 2. 파일별 SVN diff를 살펴보고, 리뷰·커밋할 파일을 체크합니다.
 3. 필요하면 **AI 리뷰 실행**을 눌러 변경 줄에 연결된 문제와 질문을 확인합니다. 진행 내역을 볼 수 있고, 중단할 수 있습니다.

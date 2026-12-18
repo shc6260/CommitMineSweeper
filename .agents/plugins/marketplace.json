@@ -1,0 +1,20 @@
+{
+  "name": "shc6260-tools",
+  "interface": {
+    "displayName": "shc6260 Tools"
+  },
+  "plugins": [
+    {
+      "name": "commitminesweeper",
+      "source": {
+        "source": "local",
+        "path": "./plugins/commitminesweeper"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
