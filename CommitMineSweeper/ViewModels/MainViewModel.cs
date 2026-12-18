@@ -345,6 +345,15 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
+        /// <summary>같은 폴더에서 진행 중인 작업이나 작성 중인 질문이 없을 때만 교체합니다.</summary>
+        internal bool CanReplaceReview(string path)
+        {
+            return string.Equals(SelectedWorkingCopyPath, path, StringComparison.OrdinalIgnoreCase)
+                && !IsWorkingCopyBusy && _commitMessageDraft == null
+                && !ReviewResults.Groups.SelectMany(group => group.Items)
+                    .Any(item => item.IsAsking || !string.IsNullOrWhiteSpace(item.Question));
+        }
+
         /// <summary>외부 리뷰가 있으면 최근 폴더 대신 전달받은 작업 폴더를 엽니다.</summary>
         internal Task LoadInitialWorkingCopyAsync(ExternalReview request)
         {
@@ -370,8 +379,6 @@ namespace CommitMineSweeper.ViewModels
             {
                 if (request == null)
                     SelectedWorkingCopyPath = previousPath;
-                else
-                    ResetReview();
 
                 StatusMessage = request == null ? "SVN 작업 복사본을 불러오지 못했습니다." : "외부 리뷰를 불러오지 못했습니다.";
                 this.ShowOk(StatusMessage + Environment.NewLine + ex.Message);
@@ -389,6 +396,28 @@ namespace CommitMineSweeper.ViewModels
         {
             path = UserSettingsStore.ResolveWorkingCopyPath(path);
             var paths = await Task.Run(() => _svnDiffService.GetChangedFilePaths(path));
+            if (request != null && previousPath != null)
+            {
+                // 기존 창은 새 리뷰의 파일과 diff가 모두 준비된 뒤에만 교체합니다.
+                await ApplyExternalReviewAsync(request, paths);
+                return;
+            }
+
+            SetWorkingCopy(path, previousPath, paths);
+            if (request != null)
+            {
+                await ApplyExternalReviewAsync(request);
+                return;
+            }
+
+            SelectedFile = Files.FirstOrDefault();
+            StatusMessage = Files.Count == 0 ? "이 작업 복사본에 리뷰할 변경 파일이 없습니다." :
+                $"변경 파일 {Files.Count}개를 불러왔습니다.";
+        }
+
+        /// <summary>기존 리뷰와 파일 선택을 초기화하고 최신 변경 목록으로 바꿉니다.</summary>
+        private void SetWorkingCopy(string path, string previousPath, IReadOnlyList<string> paths)
+        {
             SelectedFile = null;
             ResetReview();
 
@@ -410,15 +439,6 @@ namespace CommitMineSweeper.ViewModels
                 InnerFiles.Add(file);
             }
 
-            if (request != null)
-            {
-                await ApplyExternalReviewAsync(request);
-                return;
-            }
-
-            SelectedFile = Files.FirstOrDefault();
-            StatusMessage = Files.Count == 0 ? "이 작업 복사본에 리뷰할 변경 파일이 없습니다." :
-                $"변경 파일 {Files.Count}개를 불러왔습니다.";
         }
 
         #endregion
@@ -539,11 +559,10 @@ namespace CommitMineSweeper.ViewModels
         }
 
         /// <summary>SVN 변경 목록에 실제로 있는 파일만 선택하고 전달받은 결과를 연결합니다.</summary>
-        private async Task ApplyExternalReviewAsync(ExternalReview request)
+        private async Task ApplyExternalReviewAsync(ExternalReview request, IReadOnlyList<string> refreshedPaths = null)
         {
             var targets = new HashSet<string>(request.Files, StringComparer.OrdinalIgnoreCase);
-            var selected = Files.Where(file => targets.Contains(file.Path)).ToArray();
-            var paths = selected.Select(file => file.Path).ToArray();
+            var paths = (refreshedPaths ?? Files.Select(file => file.Path)).Where(targets.Contains).ToArray();
             if (paths.Length != targets.Count)
             {
                 var missing = targets.Except(paths, StringComparer.OrdinalIgnoreCase);
@@ -553,7 +572,10 @@ namespace CommitMineSweeper.ViewModels
             var diffs = await LoadDiffsAsync(paths, CancellationToken.None);
             var lines = await ParseDiffsAsync(diffs, CancellationToken.None);
 
-            foreach (var file in selected)
+            if (refreshedPaths != null)
+                SetWorkingCopy(SelectedWorkingCopyPath, SelectedWorkingCopyPath, refreshedPaths);
+
+            foreach (var file in Files.Where(file => targets.Contains(file.Path)))
                 file.IsSelectedForCommit = true;
 
             // 외부 세션은 소유하지 않으며 추가 질문 시 앱에서 새 세션을 시작합니다.

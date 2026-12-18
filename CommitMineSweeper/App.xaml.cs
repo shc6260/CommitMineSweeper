@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows;
 using CommitMineSweeper.Models;
@@ -61,10 +62,28 @@ namespace CommitMineSweeper
             }
         }
 
-        /// <summary>최초 실행과 전달받은 요청 모두 별도 창에서 처리합니다.</summary>
+        /// <summary>외부 리뷰는 같은 작업 폴더의 대기 중인 창을 우선 사용합니다.</summary>
         private void OpenMainWindow(string json)
         {
             var request = json == null ? null : ExternalReview.From(JsonConvert.DeserializeObject<ExternalReviewDto>(json));
+            if (request != null)
+            {
+                var path = UserSettingsStore.ResolveWorkingCopyPath(request.WorkingCopyPath);
+                foreach (var existing in Windows.OfType<MainWindow>())
+                {
+                    if (!existing.IsVisible || existing.OwnedWindows.Count != 0 ||
+                        !(existing.DataContext is MainViewModel current) || !current.CanReplaceReview(path))
+                        continue;
+
+                    if (existing.WindowState == WindowState.Minimized)
+                        existing.WindowState = WindowState.Normal;
+
+                    existing.Activate();
+                    _ = current.OpenWorkingCopyAsync(path, current.SelectedWorkingCopyPath, request);
+                    return;
+                }
+            }
+
             var viewModel = new MainViewModel();
             var window = new MainWindow();
             window.DataContext = viewModel;
