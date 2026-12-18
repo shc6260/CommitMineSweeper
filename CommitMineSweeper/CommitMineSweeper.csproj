@@ -165,6 +165,7 @@
     </Page>
     <Compile Include="Helpers\MessageExtensions.cs" />
     <Compile Include="Services\LocalLogService.cs" />
+    <Compile Include="Services\SingleInstanceService.cs" />
     <Compile Include="Services\SvnDiffService.cs" />
     <Compile Include="Services\FileEditorService.cs" />
     <Compile Include="Services\VisualStudioNavigationService.cs" />
