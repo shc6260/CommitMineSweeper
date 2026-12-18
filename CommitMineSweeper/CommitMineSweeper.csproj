@@ -147,6 +147,7 @@
     <Compile Include="Models\ReviewResult.cs" />
     <Compile Include="Models\ReviewProgressUpdate.cs" />
     <Compile Include="Models\Dto\ExternalReviewDto.cs" />
+    <Compile Include="Models\Dto\UpdateManifestDto.cs" />
     <Compile Include="Models\Dto\ReviewResponseDto.cs" />
     <Compile Include="Services\AiReviewPrompt.cs" />
     <Compile Include="Services\CodexReviewService.cs" />
@@ -166,6 +167,7 @@
     <Compile Include="Helpers\MessageExtensions.cs" />
     <Compile Include="Services\LocalLogService.cs" />
     <Compile Include="Services\SingleInstanceService.cs" />
+    <Compile Include="Services\UpdateService.cs" />
     <Compile Include="Services\SvnDiffService.cs" />
     <Compile Include="Services\FileEditorService.cs" />
     <Compile Include="Services\VisualStudioNavigationService.cs" />

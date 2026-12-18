@@ -272,6 +272,23 @@ namespace CommitMineSweeper.ViewModels
         public bool CanChangeSelection => !IsWorkingCopyBusy && !Settings.IsTestingConnection;
 
 
+        private bool _hasUpdate;
+
+        /// <summary>설치 가능한 새 버전이 있을 때 업데이트 버튼을 표시합니다.</summary>
+        public bool HasUpdate
+        {
+            get => _hasUpdate;
+
+            internal set => SetProperty(ref _hasUpdate, value);
+        }
+
+
+        /// <summary>업데이트로 창을 닫으면 중단되거나 사라질 작업이 있는지 확인합니다.</summary>
+        internal bool HasPendingWork => IsWorkingCopyBusy || _commitMessageDraft != null ||
+            ReviewResults.Groups.SelectMany(group => group.Items)
+                .Any(item => item.IsAsking || !string.IsNullOrWhiteSpace(item.Question));
+
+
         private CommitDecisionType _commitDecision = CommitDecisionType.Blocked;
 
         /// <summary>
@@ -292,6 +309,15 @@ namespace CommitMineSweeper.ViewModels
 
 
         #region Commands
+
+        internal event EventHandler UpdateRequested;
+
+        private RelayCommand _updateCommand;
+
+        /// <summary>앱에 업데이트 설치를 요청합니다.</summary>
+        public RelayCommand UpdateCommand => _updateCommand ??= new RelayCommand(
+            () => UpdateRequested?.Invoke(this, EventArgs.Empty), () => !IsWorkingCopyBusy);
+
 
         private RelayCommand _settingsCommand;
 
@@ -792,6 +818,7 @@ namespace CommitMineSweeper.ViewModels
         {
             Settings.IsBusy = IsWorkingCopyBusy;
             OnPropertyChanged(nameof(CanChangeSelection));
+            _updateCommand?.NotifyCanExecuteChanged();
             _browseWorkingCopyCommand?.NotifyCanExecuteChanged();
             _reviewCommand?.NotifyCanExecuteChanged();
             _commitCommand?.NotifyCanExecuteChanged();

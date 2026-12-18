@@ -1,8 +1,11 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
+using CommitMineSweeper.Helpers;
 using CommitMineSweeper.Models;
 using CommitMineSweeper.Models.Dto;
 using CommitMineSweeper.Services;
@@ -19,6 +22,9 @@ namespace CommitMineSweeper
     {
         private const string ReviewArgument = "--review";
         private SingleInstanceService _instance;
+        private UpdateManifestDto _availableUpdate;
+        private bool _isUpdating;
+        private int _windowRequestVersion;
 
         /// <summary>
         /// 사용자 설정을 불러오고 메인 화면을 시작합니다.
@@ -48,6 +54,7 @@ namespace CommitMineSweeper
                 UserSettingsStore.Load();
                 _ = AiSessionStore.DeletePendingAsync();
                 OpenMainWindow(json);
+                _ = CheckForUpdateAsync();
                 await _instance.ListenAsync(OpenMainWindow);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
@@ -62,10 +69,79 @@ namespace CommitMineSweeper
             }
         }
 
+        /// <summary>최초 창을 연 뒤 한 번만 조회하고 모든 창에 결과를 공유합니다.</summary>
+        private async Task CheckForUpdateAsync()
+        {
+            try
+            {
+                _availableUpdate = await UpdateService.CheckAsync();
+                if (_availableUpdate == null || Dispatcher.HasShutdownStarted)
+                    return;
+
+                foreach (var window in Windows.OfType<MainWindow>())
+                    if (window.DataContext is MainViewModel model)
+                        model.HasUpdate = true;
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning("업데이트 확인 실패: {0}", ex.Message);
+            }
+        }
+
+        /// <summary>업데이트를 요청한 창에서 확인을 받고 모든 창의 작업을 보호합니다.</summary>
+        private async void OnUpdateRequested(object sender, EventArgs e)
+        {
+            if (_isUpdating || _availableUpdate == null || !(sender is MainViewModel owner))
+                return;
+
+            if (HasUpdateBlocker())
+            {
+                owner.ShowOk("모든 창에서 진행 중인 작업과 작성 중인 내용을 마친 후 다시 시도하세요.");
+                return;
+            }
+
+            _isUpdating = true;
+            var version = _windowRequestVersion;
+            try
+            {
+                var message = $"현재 {UpdateService.CurrentVersion} → 새 버전 {_availableUpdate.Version}" +
+                              Environment.NewLine + "열려 있는 모든 창을 닫고 업데이트를 설치할까요?";
+                if (!owner.ShowConfirm(message))
+                    return;
+
+                var download = UpdateService.DownloadAsync(_availableUpdate);
+                await owner.ShowProgressAsync("업데이트 파일을 다운로드하고 확인하는 중...", download);
+                var path = await download;
+
+                // 확인 이후에 열린 창이나 같은 창으로 들어온 외부 리뷰를 닫지 않습니다.
+                if (version != _windowRequestVersion || HasUpdateBlocker())
+                {
+                    File.Delete(path);
+                    owner.ShowOk("새 요청이나 진행 중인 작업이 있어 설치를 보류했습니다.");
+                    return;
+                }
+
+                UpdateService.StartInstaller(path);
+                Shutdown();
+            }
+            catch (Exception ex)
+            {
+                owner.ShowOk("업데이트를 시작하지 못했습니다." + Environment.NewLine + ex.Message);
+            }
+            finally
+            {
+                _isUpdating = false;
+            }
+        }
+
+        private bool HasUpdateBlocker() => Windows.OfType<MainWindow>().Any(window =>
+            window.OwnedWindows.Count != 0 || window.DataContext is MainViewModel model && model.HasPendingWork);
+
         /// <summary>외부 리뷰는 같은 작업 폴더에서 교체 가능한 창을 우선 사용합니다.</summary>
         private void OpenMainWindow(string json)
         {
             var request = json == null ? null : ExternalReview.From(JsonConvert.DeserializeObject<ExternalReviewDto>(json));
+            _windowRequestVersion++;
             if (request != null)
             {
                 var path = UserSettingsStore.ResolveWorkingCopyPath(request.WorkingCopyPath);
@@ -84,7 +160,8 @@ namespace CommitMineSweeper
                 }
             }
 
-            var viewModel = new MainViewModel();
+            var viewModel = new MainViewModel { HasUpdate = _availableUpdate != null };
+            viewModel.UpdateRequested += OnUpdateRequested;
             var window = new MainWindow();
             window.DataContext = viewModel;
             window.Show();
