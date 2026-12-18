@@ -6,6 +6,9 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
+    <Icon Id="AppIcon.ico" SourceFile="..\CommitMineSweeper\Resources\AppIcon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
     <Property Id="INSTALLFOLDER" Secure="yes" />
     <Property Id="PREVIOUSINSTALLFOLDER">
       <RegistrySearch Id="FindPreviousInstallFolder" Root="HKLM" Bitness="always64"
@@ -40,7 +43,8 @@
         </RegistryKey>
         <File Id="AppExe" Source="$(var.AppDir)\CommitMineSweeper.exe" KeyPath="yes">
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder"
-                    Name="CommitMineSweeper" WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+                    Name="CommitMineSweeper" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
+                    Icon="AppIcon.ico" />
         </File>
       </Component>
       <Component><File Source="$(var.AppDir)\CommitMineSweeper.exe.config" /></Component>
