@@ -7,6 +7,7 @@
     xmlns:viewmodels="clr-namespace:CommitMineSweeper.ViewModels"
     xmlns:views="clr-namespace:CommitMineSweeper.Views"
     Title="CommitMineSweeper"
+    Icon="/CommitMineSweeper;component/Resources/AppIcon.ico"
     Width="1080"
     Height="700"
     MinWidth="700"
