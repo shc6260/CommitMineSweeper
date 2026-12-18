@@ -11,7 +11,8 @@
     mc:Ignorable="d">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="35" />
+            <RowDefinition Height="Auto" MinHeight="36" SharedSizeGroup="FileHeader" />
+            <RowDefinition Height="Auto" SharedSizeGroup="ComparisonHeader" />
             <RowDefinition />
         </Grid.RowDefinitions>
 
@@ -23,7 +24,8 @@
             Text="변경 파일 · 체크한 항목을 리뷰 및 커밋" />
 
         <controls:MineListBox
-            Grid.Row="1"
+            Grid.Row="2"
+            BorderBrush="{StaticResource BorderBrush}"
             HorizontalContentAlignment="Stretch"
             AutomationProperties.Name="커밋 대상 파일"
             ItemsSource="{Binding Files}"

@@ -22,7 +22,7 @@
         </MenuItem>
     </ContextMenu>
 
-    <Color x:Key="AppBackgroundColor">#F5F6F8</Color>
+    <Color x:Key="AppBackgroundColor">#FFFFFF</Color>
     <Color x:Key="SurfaceColor">#FFFFFF</Color>
     <Color x:Key="PrimaryTextColor">#111827</Color>
     <Color x:Key="SecondaryTextColor">#6B7280</Color>
@@ -31,7 +31,7 @@
     <Color x:Key="LightBorderColor">#E5E7EB</Color>
     <Color x:Key="MutedSurfaceColor">#F3F4F6</Color>
     <Color x:Key="ResultSurfaceColor">#F9FAFB</Color>
-    <Color x:Key="PrimaryColor">#2563EB</Color>
+    <Color x:Key="PrimaryColor">#245BA7</Color>
     <Color x:Key="SuccessColor">#16A34A</Color>
     <Color x:Key="WarningColor">#F97316</Color>
     <Color x:Key="CancelColor">#6B7280</Color>
@@ -108,7 +108,97 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="BaseButtonStyle" TargetType="Button">
+    <CornerRadius x:Key="ControlRadius">6</CornerRadius>
+    <Style x:Key="RoundedControlStyle" TargetType="ButtonBase">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource BodyTextBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource ControlRadius}" />
+                        <Border x:Name="Highlight" Background="{StaticResource PrimaryTextBrush}" Opacity="0"
+                                CornerRadius="{StaticResource ControlRadius}" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Highlight" Property="Opacity" Value="0.06" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Highlight" Property="Opacity" Value="0.14" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource RoundedControlStyle}" />
+    <Style x:Key="ComparisonToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource RoundedControlStyle}">
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                <Setter Property="Foreground" Value="White" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="ComboBox">
+        <Setter Property="Padding" Value="10,5" />
+        <Setter Property="Foreground" Value="{StaticResource BodyTextBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid x:Name="Field">
+                        <ToggleButton x:Name="Toggle" Style="{StaticResource RoundedControlStyle}"
+                                      Focusable="False" ClickMode="Press" HorizontalContentAlignment="Stretch"
+                                      IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <DockPanel Margin="{TemplateBinding Padding}">
+                                <Path DockPanel.Dock="Right" Margin="10,0,2,0" VerticalAlignment="Center"
+                                      Stroke="{StaticResource SecondaryTextBrush}" StrokeThickness="1.5" Data="M0,0 L4,4 8,0" />
+                                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                  ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                                  ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" />
+                            </DockPanel>
+                        </ToggleButton>
+                        <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
+                               IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False">
+                            <Border MinWidth="{Binding ActualWidth, ElementName=Field}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                    Padding="4" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="{StaticResource ControlRadius}">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Toggle" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsDropDownOpen" Value="True">
+                            <Setter TargetName="Toggle" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="BaseButtonStyle" TargetType="Button" BasedOn="{StaticResource RoundedControlStyle}">
         <Setter Property="Height" Value="42" />
         <Setter Property="Margin" Value="0,0,0,10" />
         <Setter Property="FontSize" Value="15" />
@@ -215,15 +305,19 @@
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
-    <Style x:Key="ReviewSecondaryButtonStyle" TargetType="Button">
+    <Style x:Key="ReviewSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource RoundedControlStyle}">
         <Setter Property="MinHeight" Value="34" />
         <Setter Property="Padding" Value="12,4" />
     </Style>
 
-    <Style x:Key="ReviewRunButtonStyle" TargetType="Button" BasedOn="{StaticResource ReviewSecondaryButtonStyle}">
-        <Setter Property="Content" Value="AI 리뷰 실행" />
-        <Setter Property="Background" Value="#245BA7" />
+    <Style x:Key="ReviewPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource ReviewSecondaryButtonStyle}">
+        <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <Style x:Key="ReviewRunButtonStyle" TargetType="Button" BasedOn="{StaticResource ReviewPrimaryButtonStyle}">
+        <Setter Property="Content" Value="AI 리뷰 실행" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding HasReviewResult}" Value="True">
                 <Setter Property="Content" Value="다시 리뷰" />

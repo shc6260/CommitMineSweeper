@@ -63,7 +63,7 @@
                     Margin="0,0,8,0"
                     Command="{Binding UpdateCommand}"
                     Content="업데이트"
-                    Style="{StaticResource ReviewSecondaryButtonStyle}"
+                    Style="{StaticResource ReviewPrimaryButtonStyle}"
                     Visibility="{Binding HasUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <Button
                     Command="{Binding SettingsCommand}"
@@ -73,7 +73,7 @@
 
             <ComboBox
                 Grid.Row="1"
-                MinHeight="28"
+                MinHeight="34"
                 Margin="0,0,12,0"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="최근 작업 복사본"
@@ -85,6 +85,7 @@
                     <DataTemplate>
                         <TextBlock
                             MaxWidth="560"
+                            HorizontalAlignment="Left"
                             Text="{Binding}"
                             TextTrimming="CharacterEllipsis"
                             ToolTip="{Binding}" />
@@ -100,7 +101,7 @@
                 Style="{StaticResource ReviewSecondaryButtonStyle}" />
         </Grid>
 
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="1" Grid.IsSharedSizeScope="True">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="240" />
                 <ColumnDefinition Width="12" />
@@ -108,19 +109,17 @@
             </Grid.ColumnDefinitions>
 
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition />
                 <RowDefinition Height="auto" />
             </Grid.RowDefinitions>
 
-            <views:ChangedFilesView />
-
-            <Grid Grid.Column="2">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
+            <StackPanel
+                Grid.ColumnSpan="3"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal">
                 <StackPanel
-                    Margin="0,0,0,6"
+                    Margin="0,0,16,6"
                     HorizontalAlignment="Right"
                     DataContext="{Binding ReviewResults}"
                     Orientation="Horizontal"
@@ -140,21 +139,43 @@
                         Command="{Binding NextCommand}"
                         Content="다음 리뷰 항목" />
                 </StackPanel>
-                <views:DiffView
-                    Grid.Row="1"
-                    DataContext="{Binding Diff}"
-                    ScrollRequest="{Binding Navigation.ScrollRequest}">
-                    <views:DiffView.Overlay>
-                        <views:ReviewResultsView
-                            MaxHeight="220"
-                            DataContext="{Binding DataContext.ReviewResults, RelativeSource={RelativeSource AncestorType=Window}}"
-                            Visibility="{Binding HasItems, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </views:DiffView.Overlay>
-                </views:DiffView>
-            </Grid>
+                <StackPanel
+                    Margin="0,0,0,6"
+                    DataContext="{Binding Diff.Navigation}"
+                    Orientation="Horizontal">
+                    <Button
+                        Padding="8,3"
+                        Command="{Binding PreviousChangeCommand}"
+                        Content="이전 변경" />
+                    <TextBlock
+                        MinWidth="52"
+                        Margin="5,0"
+                        VerticalAlignment="Center"
+                        Text="{Binding ChangePosition}"
+                        TextAlignment="Center" />
+                    <Button
+                        Padding="8,3"
+                        Command="{Binding NextChangeCommand}"
+                        Content="다음 변경" />
+                </StackPanel>
+            </StackPanel>
+
+            <views:ChangedFilesView Grid.Row="1" />
+            <views:DiffView
+                Grid.Row="1"
+                Grid.Column="2"
+                DataContext="{Binding Diff}"
+                ScrollRequest="{Binding Navigation.ScrollRequest}">
+                <views:DiffView.Overlay>
+                    <views:ReviewResultsView
+                        MaxHeight="220"
+                        DataContext="{Binding DataContext.ReviewResults, RelativeSource={RelativeSource AncestorType=Window}}"
+                        Visibility="{Binding HasItems, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </views:DiffView.Overlay>
+            </views:DiffView>
 
             <StackPanel
-                Grid.Row="1"
+                Grid.Row="2"
                 Grid.ColumnSpan="3"
                 Margin="0,8,0,0">
                 <TextBlock Style="{StaticResource StatusTextStyle}" Text="{Binding StatusMessage}" />
