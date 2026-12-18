@@ -346,13 +346,13 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
-        /// <summary>전체 리뷰는 중단할 수 있지만 커밋, 폴더 조회, 추가 질문은 보호합니다.</summary>
+        /// <summary>전송한 질문은 리뷰 교체 시 중단하고, 작성 중인 질문은 보호합니다.</summary>
         internal bool CanReplaceReview(string path)
         {
             return string.Equals(SelectedWorkingCopyPath, path, StringComparison.OrdinalIgnoreCase)
                 && !IsCommitting && !IsLoadingWorkingCopy && _commitMessageDraft == null
                 && !ReviewResults.Groups.SelectMany(group => group.Items)
-                    .Any(item => item.IsAsking || !string.IsNullOrWhiteSpace(item.Question));
+                    .Any(item => !string.IsNullOrWhiteSpace(item.Question));
         }
 
         /// <summary>전체 리뷰를 중단하는 동안에는 마지막 외부 요청만 남깁니다.</summary>
