@@ -44,6 +44,7 @@ namespace CommitMineSweeper.ViewModels
         private string _commitMessageDraft;
         private string _suggestedCommitMessage;
         private ReviewFollowUpService _followUps;
+        private ExternalReview _pendingExternalReview;
 
         #endregion
 
@@ -345,13 +346,26 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
-        /// <summary>같은 폴더에서 진행 중인 작업이나 작성 중인 질문이 없을 때만 교체합니다.</summary>
+        /// <summary>전체 리뷰는 중단할 수 있지만 커밋, 폴더 조회, 추가 질문은 보호합니다.</summary>
         internal bool CanReplaceReview(string path)
         {
             return string.Equals(SelectedWorkingCopyPath, path, StringComparison.OrdinalIgnoreCase)
-                && !IsWorkingCopyBusy && _commitMessageDraft == null
+                && !IsCommitting && !IsLoadingWorkingCopy && _commitMessageDraft == null
                 && !ReviewResults.Groups.SelectMany(group => group.Items)
                     .Any(item => item.IsAsking || !string.IsNullOrWhiteSpace(item.Question));
+        }
+
+        /// <summary>전체 리뷰를 중단하는 동안에는 마지막 외부 요청만 남깁니다.</summary>
+        internal void ReplaceReview(ExternalReview request)
+        {
+            if (IsReviewing)
+            {
+                _pendingExternalReview = request;
+                Reviewing?.CancelReview();
+                return;
+            }
+
+            _ = OpenWorkingCopyAsync(request.WorkingCopyPath, SelectedWorkingCopyPath, request);
         }
 
         /// <summary>외부 리뷰가 있으면 최근 폴더 대신 전달받은 작업 폴더를 엽니다.</summary>
@@ -521,11 +535,13 @@ namespace CommitMineSweeper.ViewModels
                     completedDiffs = linesByPath;
                 });
 
-                if (reviewingResult.IsCancelled)
+                if (reviewingResult.IsCancelled || _pendingExternalReview != null)
                 {
+                    var cleanup = sessions.DeleteAllAsync();
                     completedFollowUps?.Dispose();
-                    _ = sessions.DeleteAllAsync();
                     StatusMessage = "리뷰를 중단했습니다.";
+                    if (_pendingExternalReview != null)
+                        await cleanup;
                     return;
                 }
 
@@ -555,6 +571,11 @@ namespace CommitMineSweeper.ViewModels
             {
                 Reviewing = null;
                 IsReviewing = false;
+
+                var pending = _pendingExternalReview;
+                _pendingExternalReview = null;
+                if (pending != null)
+                    ReplaceReview(pending);
             }
         }
 
@@ -638,6 +659,7 @@ namespace CommitMineSweeper.ViewModels
         /// </summary>
         internal void CancelAiRequests()
         {
+            _pendingExternalReview = null;
             Reviewing?.CancelReview();
             _followUps?.CancelAll();
         }

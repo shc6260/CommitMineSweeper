@@ -62,7 +62,7 @@ namespace CommitMineSweeper
             }
         }
 
-        /// <summary>외부 리뷰는 같은 작업 폴더의 대기 중인 창을 우선 사용합니다.</summary>
+        /// <summary>외부 리뷰는 같은 작업 폴더에서 교체 가능한 창을 우선 사용합니다.</summary>
         private void OpenMainWindow(string json)
         {
             var request = json == null ? null : ExternalReview.From(JsonConvert.DeserializeObject<ExternalReviewDto>(json));
@@ -79,7 +79,7 @@ namespace CommitMineSweeper
                         existing.WindowState = WindowState.Normal;
 
                     existing.Activate();
-                    _ = current.OpenWorkingCopyAsync(path, current.SelectedWorkingCopyPath, request);
+                    current.ReplaceReview(request);
                     return;
                 }
             }
