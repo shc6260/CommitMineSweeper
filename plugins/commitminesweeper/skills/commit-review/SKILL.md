@@ -12,7 +12,9 @@ description: Windows에서 사용자가 CommitMineSweeper로 SVN 커밋 전 리�
 ## 대상 결정
 
 1. 64비트 Windows PowerShell 또는 PowerShell 7에서 아래와 같이 설치된 앱을 찾는다.
-   값이 없거나 파일이 없으면 MSI 설치가 필요하다고 안내하고 중단한다. 저장소 안의 실행 파일로 대체하지 않는다.
+   값이 없거나 파일이 없으면 아래 링크에서 MSI를 받아 설치하라고 안내하고 중단한다.
+   직접 내려받거나 설치하지 않는다. 저장소 안의 실행 파일로 대체하지 않는다.
+   설치 파일: https://apps.shinheechan.com/commitminesweeper/releases/CommitMineSweeper-Setup.msi
 
    ```powershell
    $ErrorActionPreference = 'Stop'

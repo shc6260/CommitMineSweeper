@@ -18,6 +18,7 @@ Codex 또는 Claude Code에서 리뷰를 시작하려면 [CommitMineSweeper 플�
 ## 실행 환경
 
 - Windows, WPF/MVVM, .NET Framework 4.8.1
+- 설치: [CommitMineSweeper-Setup.msi](https://apps.shinheechan.com/commitminesweeper/releases/CommitMineSweeper-Setup.msi)를 받아 설치합니다. 새 버전이 나오면 앱 우측 상단에 업데이트 버튼이 표시됩니다.
 - SVN CLI: `svn --version --quiet`로 실행 여부를 확인합니다. TortoiseSVN을 사용한다면 CLI 구성 요소가 설치돼 있어야 합니다. 앱이 자동으로 찾지 못하는 경우 `SVN_EXE_PATH`에 `svn.exe`의 전체 경로를 지정할 수 있습니다.
 - AI 리뷰: Codex CLI 또는 Claude CLI를 설치하고 로그인한 뒤, 앱의 **AI 설정 → 연결 테스트**를 실행합니다. 경로를 직접 지정해야 하는 경우에만 `CODEX_CLI_PATH` 또는 `CLAUDE_CLI_PATH`를 설정합니다.
 - 소스에서 실행할 때는 Visual Studio에서 `CommitMineSweeper.sln`을 열고, .NET Framework 4.8.1 대상 지정 팩을 설치한 환경에서 NuGet 패키지를 복원한 뒤 빌드합니다.
@@ -26,4 +27,4 @@ Codex 또는 Claude Code에서 리뷰를 시작하려면 [CommitMineSweeper 플�
 
 SVN 파일 선택·diff 보기, AI 도구 선택·연결 확인, 리뷰 진행·중단, 커밋 메시지 입력·추천, SVN 커밋을 구현했습니다. Debug 빌드와 신규 부모 폴더를 포함하는 실제 SVN 커밋을 확인했습니다. 실제 AI 프로세스 중단과 변경 유형별 diff·리뷰 품질은 추가 검증이 필요합니다.
 
-Git 작업 복사본은 아직 지원하지 않습니다. Git 모드, 외부 AI 플러그인 연동, 설치 패키지·자동 업데이트는 후속 범위입니다.
+Git 작업 복사본은 아직 지원하지 않습니다. Git 모드는 후속 범위입니다.

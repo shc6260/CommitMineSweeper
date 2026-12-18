@@ -6,7 +6,9 @@ MCP 서버는 필요 없습니다. 플러그인은 커밋하지 않습니다.
 
 ## 설치
 
-Windows에 CommitMineSweeper MSI와 SVN CLI가 필요합니다. 실제 리뷰는 SVN 작업 폴더에서 진행합니다.
+Windows에 CommitMineSweeper 앱과 SVN CLI가 필요합니다. 실제 리뷰는 SVN 작업 폴더에서 진행합니다.
+앱은 [CommitMineSweeper-Setup.msi](https://apps.shinheechan.com/commitminesweeper/releases/CommitMineSweeper-Setup.msi)를
+받아 설치합니다. 설치 후에는 앱이 새 버전을 확인해 알려줍니다.
 설치 명령은 이 저장소를 내려받은 뒤 **저장소 루트**에서 사용할 도구에 맞춰 실행하세요.
 
 ### Codex
