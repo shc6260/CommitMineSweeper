@@ -6,6 +6,26 @@ AI는 확률적으로 응답하기 때문에 그럴듯한 답변도 실제 코�
 
 **[Windows 설치 파일 다운로드](https://apps.shinheechan.com/commitminesweeper/releases/CommitMineSweeper-Setup.msi)** · [Codex 및 Claude Code 플러그인 설치](plugins/commitminesweeper/README.md)
 
+![변경 파일 목록과 배송비 계산 코드, 변경 줄의 문제 지적 및 파일별 리뷰 트리](docs/screenshots/review.png)
+
+**무료 배송 기준이 5만 원 이상이라면, 정확히 5만 원을 주문했을 때는 어떨까요?** 예시에서는 비교 연산자가 `>=`에서 `>`로 바뀌면서 배송비가 부과됩니다. 해당 줄 바로 아래에서 지적 내용과 근거가 된 테스트 위치를 확인할 수 있습니다.
+
+<details>
+<summary>좌우 비교로 변경 전후 확인하기</summary>
+
+![왼쪽 SVN BASE와 오른쪽 작업 복사본의 배송비 조건 비교](docs/screenshots/compare.png)
+
+</details>
+
+<details>
+<summary>리뷰 항목에서 테스트할 금액을 추가로 질문하기</summary>
+
+![무료 배송 기준의 직전, 경계, 직후 금액을 묻고 답하는 화면](docs/screenshots/follow-up.png)
+
+</details>
+
+화면은 공개용 예제 코드와 가상의 리뷰·대화 데이터를 실제 WPF 화면에 표시해 캡처했습니다.
+
 ## 리뷰 시작하기
 
 ### 앱에서 직접 시작
