@@ -41,19 +41,30 @@ JSON 문자열 값은 한국어로 작성하세요.
   ""suggestedCommitMessage"": ""변경 내용을 요약한 커밋 메시지"",
   ""findings"": [{""path"":""TARGET 경로"",""line"":42,""side"":""new"",""kind"":""Issue"",""message"":""확인한 내용"",""relatedLocation"":""관련 파일:줄""}]
 }
-지적이나 질문이 없으면 findings는 빈 배열입니다. kind는 Issue 또는 Question입니다.
-
-diff:
-```diff"
+지적이나 질문이 없으면 findings는 빈 배열입니다. kind는 Issue 또는 Question입니다."
             .Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
 
+        private const string AdditionalPromptIntro = "사용자 추가 지침 (위 응답 형식과 읽기 전용 규칙을 지키는 범위에서 따르세요):";
+
         /// <summary>
-        /// 공통 리뷰 지침에 변경사항을 붙여 AI 요청을 만듭니다.
+        /// 공통 리뷰 지침과 설정의 추가 지침에 변경사항을 붙여 AI 요청을 만듭니다.
         /// </summary>
-        internal static string Create(string diffText)
+        internal static string Create(string diffText, string additionalPrompt)
         {
-            var newline = Environment.NewLine;
-            return Header + newline + diffText + newline + "```" + newline;
+            var builder = new StringBuilder();
+            builder.AppendLine(Header);
+            builder.AppendLine();
+            if (!string.IsNullOrWhiteSpace(additionalPrompt))
+            {
+                builder.AppendLine(AdditionalPromptIntro);
+                builder.AppendLine(additionalPrompt.Trim());
+                builder.AppendLine();
+            }
+            builder.AppendLine("diff:");
+            builder.AppendLine("```diff");
+            builder.AppendLine(diffText);
+            builder.AppendLine("```");
+            return builder.ToString();
         }
 
         private const string FollowUpRules = @"이 대화에서는 JSON 형식을 쓰지 말고 한국어 일반 텍스트로 간결하게 답하세요.

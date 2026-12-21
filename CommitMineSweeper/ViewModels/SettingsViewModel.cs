@@ -72,6 +72,25 @@ namespace CommitMineSweeper.ViewModels
 
 
         /// <summary>
+        /// 리뷰 요청의 기본 지침 뒤에 덧붙이는 사용자 지침입니다.
+        /// </summary>
+        public string ReviewAdditionalPrompt
+        {
+            get => UserSettingsStore.ReviewAdditionalPrompt;
+
+            set
+            {
+                value ??= string.Empty;
+                if (value == UserSettingsStore.ReviewAdditionalPrompt)
+                    return;
+
+                UserSettingsStore.ReviewAdditionalPrompt = value;
+                OnPropertyChanged(nameof(ReviewAdditionalPrompt));
+            }
+        }
+
+
+        /// <summary>
         /// 현재 선택한 AI 제공자입니다.
         /// </summary>
         public AiProviderType SelectedAiProvider

@@ -16,6 +16,9 @@
     <Setting Name="IsSideBySideDiff" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
+    <Setting Name="ReviewAdditionalPrompt" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
     <Setting Name="PendingAiSessions" Type="System.String" Scope="User">
       <Value Profile="(Default)">[]</Value>
     </Setting>

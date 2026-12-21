@@ -54,6 +54,16 @@
                 </DataTemplate>
             </ComboBox.ItemTemplate>
         </ComboBox>
+        <TextBlock Margin="0,16,0,8" Style="{StaticResource SectionTitleTextStyle}" Text="리뷰 추가 지침" />
+        <TextBox
+            Height="100"
+            Padding="6"
+            AcceptsReturn="True"
+            AutomationProperties.Name="리뷰 추가 지침"
+            Text="{Binding ReviewAdditionalPrompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            TextWrapping="Wrap"
+            VerticalScrollBarVisibility="Auto" />
+        <TextBlock Margin="0,8,0,0" Text="리뷰를 요청할 때 기본 지침 뒤에 붙여 보냅니다. 추가 질문에는 쓰지 않습니다." TextWrapping="Wrap" />
         <StackPanel Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
             <Button Command="{Binding TestConnectionCommand}" Content="연결 테스트" Style="{StaticResource ReviewSecondaryButtonStyle}" />
             <Button Margin="8,0,0,0" Content="닫기" IsCancel="True" Style="{StaticResource CancelDialogButtonStyle}" />

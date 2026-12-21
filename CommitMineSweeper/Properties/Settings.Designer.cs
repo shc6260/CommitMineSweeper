@@ -65,5 +65,13 @@ namespace CommitMineSweeper.Properties
             get { return (string)this["PendingAiSessions"]; }
             set { this["PendingAiSessions"] = value; }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string ReviewAdditionalPrompt
+        {
+            get { return (string)this["ReviewAdditionalPrompt"]; }
+            set { this["ReviewAdditionalPrompt"] = value; }
+        }
     }
 }

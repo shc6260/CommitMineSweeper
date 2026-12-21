@@ -36,6 +36,12 @@ namespace CommitMineSweeper.Services
 
 
         /// <summary>
+        /// 리뷰 요청의 기본 지침 뒤에 덧붙이는 사용자 지침입니다.
+        /// </summary>
+        internal static string ReviewAdditionalPrompt { get; set; } = string.Empty;
+
+
+        /// <summary>
         /// 앱이 만들었지만 아직 지우지 못한 AI 세션입니다. 강제 종료 후 다음 실행에서 정리합니다.
         /// 여러 스레드에서 바꾸므로 배열을 통째로 교체합니다.
         /// </summary>
@@ -68,6 +74,7 @@ namespace CommitMineSweeper.Services
             AiProvider = AiProviderType.Codex;
             IsSideBySideDiff = false;
             FileEditor = FileEditorType.WindowsDefault;
+            ReviewAdditionalPrompt = string.Empty;
             PendingAiSessions = Array.Empty<AiSessionRecord>();
             _recentWorkingCopyPaths.Clear();
             AiProviderLoadError = null;
@@ -119,6 +126,15 @@ namespace CommitMineSweeper.Services
 
             try
             {
+                ReviewAdditionalPrompt = Properties.Settings.Default.ReviewAdditionalPrompt ?? string.Empty;
+            }
+            catch (Exception ex) when (IsSettingsAccessError(ex))
+            {
+                Trace.TraceWarning("Could not load the review additional prompt: {0}", ex.Message);
+            }
+
+            try
+            {
                 var json = Properties.Settings.Default.PendingAiSessions;
                 PendingAiSessions = (string.IsNullOrWhiteSpace(json) ? null : JsonConvert.DeserializeObject<AiSessionRecord[]>(json))?
                     .Where(record => record != null && !string.IsNullOrWhiteSpace(record.SessionId)).Distinct().ToArray()
@@ -150,6 +166,7 @@ namespace CommitMineSweeper.Services
                     settings.RecentWorkingCopyPaths = JsonConvert.SerializeObject(RecentWorkingCopyPaths.ToArray());
                     settings.IsSideBySideDiff = IsSideBySideDiff;
                     settings.FileEditor = FileEditor.ToString();
+                    settings.ReviewAdditionalPrompt = ReviewAdditionalPrompt ?? string.Empty;
                     settings.PendingAiSessions = JsonConvert.SerializeObject(PendingAiSessions);
                     settings.Save();
                 }

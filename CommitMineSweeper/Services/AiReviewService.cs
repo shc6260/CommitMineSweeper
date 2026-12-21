@@ -36,7 +36,7 @@ namespace CommitMineSweeper.Services
             if (string.IsNullOrWhiteSpace(diffText))
                 return CreateEmptyDiffResult();
 
-            var reply = await ExecuteAsync(AiReviewPrompt.Create(diffText), workingCopyPath, AiSessionType.New, null,
+            var reply = await ExecuteAsync(AiReviewPrompt.Create(diffText, UserSettingsStore.ReviewAdditionalPrompt), workingCopyPath, AiSessionType.New, null,
                 CreateSessionRecorder(sessions), progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(reply.Text))
