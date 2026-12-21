@@ -18,11 +18,14 @@ namespace CommitMineSweeper.Services
         private readonly string _reviewSessionId;
         private readonly IReadOnlyDictionary<string, string> _diffs;
         private readonly AiSessionGroup _sessions;
+        // 큰 diff를 파일로 넘긴 리뷰라면 그 폴더입니다. 분기한 세션이 다시 읽을 수 있어 리뷰 결과와 함께 지웁니다.
+        private readonly string _diffFolder;
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
         internal ReviewFollowUpService(AiReviewService service, string workingCopyPath, string reviewSessionId,
-            IReadOnlyDictionary<string, string> diffs, AiSessionGroup sessions)
+            IReadOnlyDictionary<string, string> diffs, AiSessionGroup sessions, string diffFolder = null)
         {
+            _diffFolder = diffFolder;
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _workingCopyPath = workingCopyPath;
             _reviewSessionId = reviewSessionId;
@@ -79,6 +82,7 @@ namespace CommitMineSweeper.Services
             CancelAll();
             _lifetime.Dispose();
             _ = _sessions.DeleteAllAsync();
+            ReviewDiffFiles.Delete(_diffFolder);
         }
 
         /// <summary>

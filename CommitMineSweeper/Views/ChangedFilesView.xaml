@@ -21,7 +21,7 @@
             VerticalAlignment="Center"
             FontSize="13"
             Style="{StaticResource SectionTitleTextStyle}"
-            Text="변경 파일 · 체크한 항목을 리뷰 및 커밋" />
+            Text="{Binding FileListTitle}" />
 
         <controls:MineListBox
             Grid.Row="2"

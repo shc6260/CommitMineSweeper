@@ -64,6 +64,12 @@
             Content="리뷰 중단"
             DockPanel.Dock="Right"
             Style="{StaticResource ReviewSecondaryButtonStyle}" />
+        <TextBlock
+            Margin="12,0,0,0"
+            VerticalAlignment="Center"
+            DockPanel.Dock="Right"
+            Style="{StaticResource FooterTextStyle}"
+            Text="{Binding ElapsedText}" />
         <!--  진행 문구에 마우스를 올리면 진행 내역을 보여줍니다. 내역이 길면 최근 항목이 아래에 보이도록 위쪽을 자릅니다.  -->
         <TextBlock
             VerticalAlignment="Center"

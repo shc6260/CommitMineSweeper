@@ -18,6 +18,8 @@ namespace CommitMineSweeper.Services
         internal override AiProviderType Provider => AiProviderType.Codex;
 
         private const int TimeoutMilliseconds = 120000;
+        // 큰 diff를 파일로 넘기면 파일을 하나씩 읽느라 오래 걸리므로 리뷰와 재질문은 넉넉히 기다립니다.
+        private const int ReviewTimeoutMilliseconds = 900000;
         private const int DeleteTimeoutMilliseconds = 15000;
         private const string CodexCliPathVariable = "CODEX_CLI_PATH";
         private const string CodexHomeVariable = "CODEX_HOME";
@@ -116,7 +118,8 @@ namespace CommitMineSweeper.Services
                 var outputTask = ReadProgressAsync(process.StandardOutput, sessionStarted, progress);
                 var errorTask = process.StandardError.ReadToEndAsync();
 
-                var exited = await Task.Run(() => process.WaitForExit(TimeoutMilliseconds));
+                var timeout = sessionType == AiSessionType.None ? TimeoutMilliseconds : ReviewTimeoutMilliseconds;
+                var exited = await Task.Run(() => process.WaitForExit(timeout));
                 if (!exited)
                 {
                     job.Stop();

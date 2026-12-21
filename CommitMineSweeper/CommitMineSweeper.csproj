@@ -165,6 +165,20 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Compile Include="Views\RevisionPickerWindow.xaml.cs">
+      <DependentUpon>RevisionPickerWindow.xaml</DependentUpon>
+    </Compile>
+    <Page Include="Views\RevisionPickerWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="ViewModels\RevisionPickerViewModel.cs" />
+    <Compile Include="Services\SvnHistoryService.cs" />
+    <Compile Include="Services\ReviewDiffFiles.cs" />
+    <Compile Include="Services\ReviewFileFilter.cs" />
+    <Compile Include="Models\SvnRevision.cs" />
+    <Compile Include="Models\SvnRevisionChange.cs" />
+    <Compile Include="Models\SvnRevisionRange.cs" />
     <Compile Include="Helpers\MessageExtensions.cs" />
     <Compile Include="Services\LocalLogService.cs" />
     <Compile Include="Services\SingleInstanceService.cs" />

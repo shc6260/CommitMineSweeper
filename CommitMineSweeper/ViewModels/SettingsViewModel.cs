@@ -241,7 +241,7 @@ namespace CommitMineSweeper.ViewModels
             if (exception is TimeoutException)
             {
                 ConnectionState = "응답 시간 초과";
-                ConnectionDetail = "2분 동안 응답을 받지 못했습니다. 네트워크와 서비스 상태를 확인한 뒤 다시 연결 테스트하세요.";
+                ConnectionDetail = "제한 시간 안에 응답을 받지 못했습니다. 네트워크와 서비스 상태를 확인한 뒤 다시 연결 테스트하세요. 리뷰 범위가 크면 파일 수를 줄여 보세요.";
             }
             else if (exception is AiConnectionException failure)
             {

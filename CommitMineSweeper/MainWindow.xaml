@@ -37,12 +37,28 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <TextBlock Style="{StaticResource PageTitleTextStyle}" Text="커밋 전 리뷰" />
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                <TextBlock Style="{StaticResource PageTitleTextStyle}" Text="{Binding PageTitle}" />
+                <StackPanel
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Visibility="{Binding IsRevisionReview, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock
+                        MaxWidth="360"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource FooterTextStyle}"
+                        Text="{Binding RevisionSummary}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip="{Binding ReviewRange.Details}" />
+                </StackPanel>
+            </StackPanel>
 
             <StackPanel
-                Grid.ColumnSpan="2"
+                Grid.ColumnSpan="3"
                 Margin="12,0,0,8"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">
@@ -100,6 +116,15 @@
                 Command="{Binding BrowseWorkingCopyCommand}"
                 Content="폴더 선택"
                 Style="{StaticResource ReviewSecondaryButtonStyle}" />
+
+            <Button
+                Grid.Row="1"
+                Grid.Column="2"
+                Margin="8,0,0,0"
+                Command="{Binding SelectRevisionCommand}"
+                Content="커밋 선택 리뷰"
+                Style="{StaticResource ReviewPrimaryButtonStyle}"
+                ToolTip="작업 복사본에 받은 커밋 중 하나를 골라 리뷰합니다." />
         </Grid>
 
         <Grid Grid.Row="1" Grid.IsSharedSizeScope="True">
@@ -217,8 +242,22 @@
                     Style="{StaticResource ReviewRunButtonStyle}" />
                 <Button
                     Command="{Binding CommitCommand}"
-                    Content="선택 파일 커밋"
-                    Style="{StaticResource ReviewSecondaryButtonStyle}" />
+                    Content="선택 파일 커밋">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ReviewSecondaryButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsRevisionReview}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button
+                    Command="{Binding ReturnToWorkingCopyCommand}"
+                    Content="작업 변경으로 돌아가기"
+                    Style="{StaticResource ReviewSecondaryButtonStyle}"
+                    Visibility="{Binding IsRevisionReview, Converter={StaticResource BooleanToVisibilityConverter}}" />
             </StackPanel>
         </Grid>
     </Grid>

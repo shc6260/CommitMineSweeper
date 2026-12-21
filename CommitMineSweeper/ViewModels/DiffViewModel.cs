@@ -12,9 +12,8 @@ namespace CommitMineSweeper.ViewModels
     {
         #region Constructors
 
-        public DiffViewModel(ViewModelBase parentViewModel, SvnDiffService svnDiffService) : base(parentViewModel)
+        public DiffViewModel(ViewModelBase parentViewModel) : base(parentViewModel)
         {
-            _svnDiffService = svnDiffService ?? throw new ArgumentNullException(nameof(svnDiffService));
             _isSideBySideDiff = UserSettingsStore.IsSideBySideDiff;
         }
 
@@ -23,7 +22,6 @@ namespace CommitMineSweeper.ViewModels
 
         #region Fields
 
-        private readonly SvnDiffService _svnDiffService;
         private int _previewVersion;
         private IDictionary<string, IList<DiffLine>> _reviewedDiffs;
         private IReadOnlyDictionary<ReviewFinding, ReviewFindingViewModel> _reviewItems;
@@ -138,7 +136,7 @@ namespace CommitMineSweeper.ViewModels
         }
 
         /// <summary>선택 파일 한 개의 diff를 불러옵니다. 리뷰 캐시를 우선 사용하고, 이전 선택의 결과는 화면에 반영하지 않습니다.</summary>
-        internal async Task LoadAsync(string path, string workingCopyPath)
+        internal async Task LoadAsync(string path, Func<string, string> createDiff)
         {
             var version = ++_previewVersion;
             FilePath = path;
@@ -153,7 +151,7 @@ namespace CommitMineSweeper.ViewModels
             try
             {
                 if (_reviewedDiffs == null || !_reviewedDiffs.TryGetValue(path, out var lines))
-                    lines = await Task.Run(() => DiffSyntaxHighlighter.Parse(path, _svnDiffService.CreateDiff(path, workingCopyPath)));
+                    lines = await Task.Run(() => DiffSyntaxHighlighter.Parse(path, createDiff(path)));
 
                 if (version != _previewVersion)
                     return;

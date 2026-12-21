@@ -30,13 +30,18 @@ namespace CommitMineSweeper.Services
         /// 리뷰 세션은 sessions 묶음에 기록해 리뷰 결과가 사라질 때 지웁니다.
         /// </summary>
         internal async Task<ReviewResult> ReviewAsync(string diffText, string workingCopyPath, AiSessionGroup sessions,
-            IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken)
+            IProgress<ReviewProgressUpdate> progress, CancellationToken cancellationToken, string scopeNote = null,
+            ReviewDiffFileSet diffFiles = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(diffText))
                 return CreateEmptyDiffResult();
 
-            var reply = await ExecuteAsync(AiReviewPrompt.Create(diffText, UserSettingsStore.ReviewAdditionalPrompt), workingCopyPath, AiSessionType.New, null,
+            var additionalPrompt = UserSettingsStore.ReviewAdditionalPrompt;
+            var prompt = diffFiles == null
+                ? AiReviewPrompt.Create(diffText, additionalPrompt, scopeNote)
+                : AiReviewPrompt.CreateFromFiles(diffFiles.Index, diffFiles.FileCount, additionalPrompt, scopeNote);
+            var reply = await ExecuteAsync(prompt, workingCopyPath, AiSessionType.New, null,
                 CreateSessionRecorder(sessions), progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(reply.Text))

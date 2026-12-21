@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using CommitMineSweeper.Models;
 using CommunityToolkit.Mvvm.Input;
 
@@ -25,6 +26,23 @@ namespace CommitMineSweeper.ViewModels
 
             set => SetProperty(ref _statusMessage, value);
         }
+
+
+        private string _elapsedText;
+
+        /// <summary>
+        /// 리뷰를 시작한 뒤 지난 시간입니다. 예: 경과 2:05
+        /// </summary>
+        public string ElapsedText
+        {
+            get => _elapsedText;
+
+            private set => SetProperty(ref _elapsedText, value);
+        }
+
+        /// <summary>경과 시간을 "경과 분:초" 형식으로 바꿉니다.</summary>
+        private static string FormatElapsed(TimeSpan elapsed) =>
+            $"경과 {(int)elapsed.TotalMinutes}:{elapsed.Seconds:D2}";
 
 
         private RelayCommand _cancelCommand;
@@ -59,9 +77,10 @@ namespace CommitMineSweeper.ViewModels
                 if (!CanCancel())
                     return;
 
+                // 하단 문구는 항상 가장 최근 동작을 보여 줍니다. 전체 내역은 문구에 마우스를 올리면 보입니다.
+                StatusMessage = update.Text;
                 if (update.ItemId == null)
                 {
-                    StatusMessage = update.Text;
                     ProgressLines.Add(update.Text);
                 }
                 else if (_itemIndices.TryGetValue(update.ItemId, out var index))
@@ -74,6 +93,12 @@ namespace CommitMineSweeper.ViewModels
                     ProgressLines.Add(update.Text);
                 }
             });
+
+            var startedAt = DateTime.Now;
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            timer.Tick += (_, __) => ElapsedText = FormatElapsed(DateTime.Now - startedAt);
+            ElapsedText = FormatElapsed(TimeSpan.Zero);
+            timer.Start();
 
             try
             {
@@ -92,6 +117,7 @@ namespace CommitMineSweeper.ViewModels
             }
             finally
             {
+                timer.Stop();
                 _isFinished = true;
                 _cancelCommand?.NotifyCanExecuteChanged();
             }

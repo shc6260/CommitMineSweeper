@@ -44,27 +44,73 @@ JSON 문자열 값은 한국어로 작성하세요.
 지적이나 질문이 없으면 findings는 빈 배열입니다. kind는 Issue 또는 Question입니다."
             .Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
 
+        /// <summary>
+        /// 이미 커밋된 리비전 범위를 리뷰할 때 공통 지침 뒤에 붙이는 범위 안내입니다.
+        /// </summary>
+        internal static string CreateRevisionScopeNote(SvnRevisionRange range)
+        {
+            var builder = new StringBuilder();
+            builder.AppendLine(range.IsSingle
+                ? $"이번 diff는 아직 커밋 전인 변경이 아니라 이미 커밋된 SVN 리비전 r{range.To}의 변경입니다."
+                : $"이번 diff는 아직 커밋 전인 변경이 아니라 이미 커밋된 SVN 리비전 r{range.From}부터 r{range.To}까지의 누적 변경입니다. 파일별로 r{range.From - 1}과 r{range.To}를 비교했습니다.");
+            builder.AppendLine("각 TARGET은 바뀐 파일의 작업 복사본 경로입니다. 포함된 커밋:");
+            builder.AppendLine(range.Details);
+            builder.AppendLine("작업 복사본의 파일은 이 리비전 이후에 다시 수정되었을 수 있습니다. 관련 코드가 diff와 맞지 않으면 그 차이를 근거로 단정하지 말고 확인 필요로 표시하세요.");
+            builder.AppendLine("커밋 메시지는 이미 작성되었으므로 suggestedCommitMessage는 null로 반환하세요.");
+            return builder.ToString();
+        }
+
         private const string AdditionalPromptIntro = "사용자 추가 지침 (위 응답 형식과 읽기 전용 규칙을 지키는 범위에서 따르세요):";
 
         /// <summary>
         /// 공통 리뷰 지침과 설정의 추가 지침에 변경사항을 붙여 AI 요청을 만듭니다.
         /// </summary>
-        internal static string Create(string diffText, string additionalPrompt)
+        internal static string Create(string diffText, string additionalPrompt, string scopeNote = null)
+        {
+            var builder = CreateCommon(additionalPrompt, scopeNote);
+            builder.AppendLine("diff:");
+            builder.AppendLine("```diff");
+            builder.AppendLine(diffText);
+            builder.AppendLine("```");
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// diff가 커서 파일로 저장한 경우, 본문 대신 diff 파일 목록을 붙여 AI 요청을 만듭니다.
+        /// </summary>
+        internal static string CreateFromFiles(string diffFileIndex, int fileCount, string additionalPrompt, string scopeNote = null)
+        {
+            var builder = CreateCommon(additionalPrompt, scopeNote);
+            builder.AppendLine("이번 변경은 용량이 커서 diff 본문 대신 파일별 diff 파일로 전달합니다.");
+            builder.AppendLine("아래 DIFF_FILE을 Read 도구로 하나도 빠짐없이 모두 읽은 뒤 리뷰하세요. 파일이 길면 나눠서 끝까지 읽으세요.");
+            builder.AppendLine("각 DIFF_FILE 바로 위의 TARGET이 그 diff의 대상 파일입니다. finding의 path에는 DIFF_FILE 경로가 아니라 TARGET 경로를 쓰세요.");
+            builder.AppendLine($"summary 끝에 실제로 읽은 diff 파일 수를 \"(diff 파일 N/{fileCount}개 확인)\" 형식으로 적으세요.");
+            builder.AppendLine();
+            builder.AppendLine("diff 파일 목록:");
+            builder.AppendLine(diffFileIndex);
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// 공통 리뷰 지침 뒤에 리비전 범위 안내와 사용자 추가 지침을 붙입니다.
+        /// </summary>
+        private static StringBuilder CreateCommon(string additionalPrompt, string scopeNote)
         {
             var builder = new StringBuilder();
             builder.AppendLine(Header);
             builder.AppendLine();
+            if (!string.IsNullOrWhiteSpace(scopeNote))
+            {
+                builder.AppendLine(scopeNote.Trim());
+                builder.AppendLine();
+            }
             if (!string.IsNullOrWhiteSpace(additionalPrompt))
             {
                 builder.AppendLine(AdditionalPromptIntro);
                 builder.AppendLine(additionalPrompt.Trim());
                 builder.AppendLine();
             }
-            builder.AppendLine("diff:");
-            builder.AppendLine("```diff");
-            builder.AppendLine(diffText);
-            builder.AppendLine("```");
-            return builder.ToString();
+            return builder;
         }
 
         private const string FollowUpRules = @"이 대화에서는 JSON 형식을 쓰지 말고 한국어 일반 텍스트로 간결하게 답하세요.

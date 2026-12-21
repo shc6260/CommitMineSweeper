@@ -16,6 +16,20 @@ namespace CommitMineSweeper.Services
     {
         internal override AiProviderType Provider => AiProviderType.Claude;
 
+        private const int ConnectionTestTimeoutMilliseconds = 120000;
+        // 큰 diff를 파일로 넘기면 파일을 하나씩 읽느라 오래 걸리므로 리뷰와 재질문은 넉넉히 기다립니다.
+        private const int ReviewTimeoutMilliseconds = 900000;
+
+        /// <summary>
+        /// 작업 복사본 밖에 저장한 diff 파일을 읽을 수 있도록 diff 폴더를 읽기 허용 폴더로 추가합니다.
+        /// </summary>
+        private static string CreateDiffFolderArgument()
+        {
+            var folder = ReviewDiffFiles.RootDirectory;
+            Directory.CreateDirectory(folder);
+            return " --add-dir \"" + folder + "\"";
+        }
+
         /// <summary>
         /// Claude CLI를 실행해 진행 메시지와 최종 응답을 읽습니다.
         /// </summary>
@@ -29,7 +43,7 @@ namespace CommitMineSweeper.Services
             var tools = connectionTest ? "" : "Read,Grep,Glob";
             var arguments = "-p --output-format stream-json --verbose" + CreateSessionArguments(sessionType, sessionId) +
                 " --permission-mode dontAsk --strict-mcp-config --setting-sources \"\" --disable-slash-commands" +
-                " --tools \"" + tools + "\"" + (connectionTest ? "" : " --allowedTools \"Read,Grep,Glob\"");
+                " --tools \"" + tools + "\"" + (connectionTest ? "" : " --allowedTools \"Read,Grep,Glob\"" + CreateDiffFolderArgument());
             var isBatch = command.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) ||
                 command.EndsWith(".bat", StringComparison.OrdinalIgnoreCase);
             var startInfo = new ProcessStartInfo
@@ -53,7 +67,7 @@ namespace CommitMineSweeper.Services
             var outputTask = ReadResponseAsync(process.StandardOutput, connectionTest ? null : sessionStarted, progress);
             var errorTask = process.StandardError.ReadToEndAsync();
             var inputTask = WritePromptAsync(new StreamWriter(process.StandardInput.BaseStream, new UTF8Encoding(false)), prompt);
-            var exited = await Task.Run(() => process.WaitForExit(120000));
+            var exited = await Task.Run(() => process.WaitForExit(connectionTest ? ConnectionTestTimeoutMilliseconds : ReviewTimeoutMilliseconds));
             if (!exited)
             {
                 job.Stop();
@@ -154,8 +168,11 @@ namespace CommitMineSweeper.Services
                     {
                         foreach (var block in content)
                         {
-                            if ((string)block["type"] == "tool_use")
-                                progress?.Report(new ReviewProgressUpdate("> " + (string)block["name"] + " · 소스 확인 중"));
+                            var blockType = (string)block["type"];
+                            if (blockType == "tool_use")
+                                progress?.Report(new ReviewProgressUpdate(DescribeToolUse((string)block["name"], block["input"] as JObject)));
+                            else if (blockType == "text" && IsCommentary((string)block["text"]))
+                                progress?.Report(new ReviewProgressUpdate(Shorten((string)block["text"])));
                         }
                     }
                 }
@@ -164,6 +181,44 @@ namespace CommitMineSweeper.Services
                 catch (ArgumentException) { }
             }
             return response;
+        }
+
+        /// <summary>
+        /// 도구 호출을 사람이 읽을 수 있는 진행 문구로 바꿉니다. 예: "> 읽는 중: C:\repo\a.cs"
+        /// </summary>
+        private static string DescribeToolUse(string name, JObject input)
+        {
+            switch (name)
+            {
+                case "Read":
+                    return "> 읽는 중: " + (string)input?["file_path"];
+                case "Grep":
+                    return "> 검색 중: " + (string)input?["pattern"] +
+                        (input?["path"] != null ? "  (" + (string)input["path"] + ")" : string.Empty);
+                case "Glob":
+                    return "> 파일 찾는 중: " + (string)input?["pattern"];
+                default:
+                    return "> " + name;
+            }
+        }
+
+        /// <summary>
+        /// 중간 설명인지 확인합니다. 최종 응답인 JSON은 진행 문구로 보여 주지 않습니다.
+        /// </summary>
+        private static bool IsCommentary(string text)
+        {
+            var trimmed = text?.TrimStart();
+            return !string.IsNullOrEmpty(trimmed) && !trimmed.StartsWith("{", StringComparison.Ordinal) &&
+                   !trimmed.StartsWith("```", StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// AI가 중간에 남긴 설명을 진행 문구로 쓰도록 첫 줄만 짧게 자릅니다.
+        /// </summary>
+        private static string Shorten(string text)
+        {
+            var line = text.Trim().Split('\n')[0].Trim();
+            return line.Length <= 120 ? line : line.Substring(0, 120) + "…";
         }
 
         /// <summary>
