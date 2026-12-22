@@ -25,17 +25,17 @@
 
         <!--  재질문 대화의 한 메시지: 질문은 오른쪽, 답변은 왼쪽, 오류 안내는 흐리게 표시  -->
         <DataTemplate x:Key="ReviewFollowUpMessageTemplate">
-            <Border Margin="0,2,60,2" Padding="8,4" HorizontalAlignment="Left"
-                    Background="{StaticResource MutedSurfaceBrush}" CornerRadius="6">
+            <Border Padding="8,4" Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                 <Border.Style>
+                    <!--  트리거가 바꾸는 값은 Border에 직접 지정하면 덮어쓸 수 없으므로 Setter로 둔다  -->
                     <Style TargetType="Border">
+                        <Setter Property="Margin" Value="0,2,60,2" />
+                        <Setter Property="HorizontalAlignment" Value="Left" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsUser}" Value="True">
                                 <Setter Property="Margin" Value="60,2,0,2" />
                                 <Setter Property="HorizontalAlignment" Value="Right" />
-                                <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-                                <Setter Property="BorderThickness" Value="1" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -101,13 +101,25 @@
                     <StackPanel Margin="0,6,0,2" Visibility="{Binding IsExpanded, Converter={StaticResource FindingVisibilityConverter}}">
                         <Border Margin="0,0,0,4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" />
                         <ItemsControl ItemsSource="{Binding Messages}" ItemTemplate="{StaticResource ReviewFollowUpMessageTemplate}" />
-                        <DockPanel Margin="0,2" Visibility="{Binding IsAsking, Converter={StaticResource FindingVisibilityConverter}}">
-                            <Button Margin="8,0,0,0" Padding="8,1" Command="{Binding CancelCommand}" Content="중단" DockPanel.Dock="Right" />
-                            <TextBlock VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}"
-                                       Text="{Binding AskingStatus}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AskingStatus}" />
-                        </DockPanel>
+                        <TextBlock Margin="0,2" Foreground="{StaticResource SecondaryTextBrush}"
+                                   Text="{Binding AskingStatus}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AskingStatus}"
+                                   Visibility="{Binding IsAsking, Converter={StaticResource FindingVisibilityConverter}}" />
                         <DockPanel Margin="0,4,0,0">
-                            <Button Margin="6,0,0,0" Padding="12,2" Command="{Binding AskCommand}" Content="보내기" DockPanel.Dock="Right" />
+                            <!--  답변을 기다리는 동안에는 같은 버튼이 중단 버튼이 된다  -->
+                            <Button Margin="6,0,0,0" MinWidth="60" Padding="12,2" DockPanel.Dock="Right">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Setter Property="Command" Value="{Binding AskCommand}" />
+                                        <Setter Property="Content" Value="보내기" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAsking}" Value="True">
+                                                <Setter Property="Command" Value="{Binding CancelCommand}" />
+                                                <Setter Property="Content" Value="중단" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <TextBox MinHeight="26" VerticalContentAlignment="Center" AutomationProperties.Name="리뷰 항목에 질문"
                                      Text="{Binding Question, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap">
                                 <TextBox.InputBindings>
@@ -304,6 +316,7 @@
                 ScrollViewer.CanContentScroll="True"
                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                 Style="{StaticResource ReviewDiffListStyle}"
+                VirtualizingPanel.ScrollUnit="Pixel"
                 VirtualizingPanel.VirtualizationMode="Recycling" />
             <TextBlock
                 Grid.Row="1"
