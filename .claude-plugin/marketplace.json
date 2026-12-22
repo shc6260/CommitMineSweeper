@@ -1,7 +1,7 @@
 {
   "name": "shc6260-tools",
   "metadata": {
-    "description": "CommitMineSweeper와 연동하는 SVN 커밋 전 코드 리뷰 도구"
+    "description": "CommitMineSweeper와 연동하는 SVN·Git 커밋 전 코드 리뷰 도구"
   },
   "owner": {
     "name": "shc6260"
@@ -10,7 +10,7 @@
     {
       "name": "commitminesweeper",
       "source": "./plugins/commitminesweeper",
-      "description": "SVN 변경을 리뷰하고 결과와 커밋 메시지 초안을 CommitMineSweeper에서 엽니다."
+      "description": "SVN 또는 Git 변경을 리뷰하고 결과와 커밋 메시지 초안을 CommitMineSweeper에서 엽니다."
     }
   ]
 }

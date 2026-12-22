@@ -1,7 +1,7 @@
 {
   "name": "commitminesweeper",
-  "version": "0.1.0",
-  "description": "SVN 변경을 리뷰하고 결과와 커밋 메시지 초안을 CommitMineSweeper에서 엽니다.",
+  "version": "0.2.0",
+  "description": "SVN 또는 Git 변경을 리뷰하고 결과와 커밋 메시지 초안을 CommitMineSweeper에서 엽니다.",
   "author": {
     "name": "shc6260"
   }
