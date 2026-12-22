@@ -13,7 +13,7 @@ namespace CommitMineSweeper.Services
     /// <summary>
     /// 작업 복사본에 이미 받은 커밋 목록과 커밋별 변경 파일, diff를 조회하고 작업 복사본을 업데이트합니다.
     /// </summary>
-    public class SvnHistoryService
+    internal sealed class SvnHistoryService : IRevisionHistoryService
     {
         // 작업 복사본 경로를 대상으로 하면 SVN은 BASE부터 과거 방향으로만 로그를 보여 줍니다.
         private const string LogCommand = "log --xml --limit {0} -- .";
@@ -33,18 +33,20 @@ namespace CommitMineSweeper.Services
         /// 작업 복사본에 받은 범위 안에서 커밋을 최신순으로 한 페이지 가져옵니다.
         /// olderThan을 주면 그 리비전보다 이전 커밋부터 가져옵니다. 한 개를 더 조회해 다음 페이지가 있는지 판단합니다.
         /// </summary>
-        public (IReadOnlyList<SvnRevision> Revisions, bool HasMore) GetRevisions(string workingDirectory, int limit, long? olderThan = null)
+        public (IReadOnlyList<Revision> Revisions, bool HasMore) GetRevisions(string workingDirectory, int limit, Revision olderThan = null)
         {
-            if (olderThan <= 1)
-                return (Array.Empty<SvnRevision>(), false);
+            var older = olderThan == null ? (long?)null : long.Parse(olderThan.Id, CultureInfo.InvariantCulture);
+            if (older <= 1)
+                return (Array.Empty<Revision>(), false);
 
-            var arguments = olderThan == null
+            var arguments = older == null
                 ? string.Format(CultureInfo.InvariantCulture, LogCommand, limit + 1)
-                : string.Format(CultureInfo.InvariantCulture, OlderLogCommand, limit + 1, olderThan.Value - 1);
+                : string.Format(CultureInfo.InvariantCulture, OlderLogCommand, limit + 1, older.Value - 1);
             var log = SvnDiffService.RunSvn(arguments, workingDirectory, Encoding.UTF8);
             var revisions = XDocument.Parse(log).Descendants("logentry")
-                .Select(entry => new SvnRevision(
-                    (long)entry.Attribute("revision"),
+                .Select(entry => new Revision(
+                    (string)entry.Attribute("revision"),
+                    "r" + (string)entry.Attribute("revision"),
                     (string)entry.Element("author"),
                     ParseDate((string)entry.Element("date")),
                     (string)entry.Element("msg")))
@@ -57,8 +59,10 @@ namespace CommitMineSweeper.Services
         /// 범위 시작 직전과 끝을 저장소에서 비교하므로, 폴더째 복사해 추가한 파일도 포함되고
         /// 범위 안에서 추가됐다가 삭제된 파일은 빠집니다. 속성만 바뀐 파일과 폴더는 제외합니다.
         /// </summary>
-        public IReadOnlyList<SvnRevisionChange> GetChangedFiles(string workingDirectory, long fromRevision, long toRevision)
+        public IReadOnlyList<RevisionChange> GetChangedFiles(string workingDirectory, RevisionRange range)
         {
+            var fromRevision = Number(range.From);
+            var toRevision = Number(range.To);
             var directory = Path.GetFullPath(workingDirectory);
             var info = XDocument.Parse(SvnDiffService.RunSvn(InfoCommand, directory, Encoding.UTF8));
             var entry = info.Root?.Element("entry") ?? throw new InvalidOperationException("SVN 작업 복사본 정보를 읽지 못했습니다.");
@@ -70,7 +74,7 @@ namespace CommitMineSweeper.Services
                 string.Format(CultureInfo.InvariantCulture, SummarizeCommand, fromRevision - 1, toRevision) + SvnDiffService.Quote(target),
                 directory, Encoding.UTF8, SummarizeTimeoutMilliseconds);
 
-            var changes = new List<SvnRevisionChange>();
+            var changes = new List<RevisionChange>();
             foreach (var path in XDocument.Parse(summary).Descendants("path"))
             {
                 var item = (string)path.Attribute("item");
@@ -87,7 +91,7 @@ namespace CommitMineSweeper.Services
                     continue;
 
                 var isDeleted = item == "deleted";
-                changes.Add(new SvnRevisionChange(
+                changes.Add(new RevisionChange(
                     Path.GetFullPath(Path.Combine(directory, relative.Replace('/', Path.DirectorySeparatorChar))),
                     repositoryPath,
                     item == "added" ? "A" : isDeleted ? "D" : "M",
@@ -104,11 +108,11 @@ namespace CommitMineSweeper.Services
         /// <summary>
         /// 커밋 범위에서 바뀐 파일 하나의 누적 diff를 저장소에서 가져옵니다. 범위 시작 직전과 끝을 비교합니다.
         /// </summary>
-        public string CreateDiff(SvnRevisionChange change, long fromRevision, long toRevision, string workingDirectory,
+        public string CreateDiff(RevisionChange change, RevisionRange range, string workingDirectory,
             CancellationToken cancellationToken = default)
         {
             var target = RepositoryRootPrefix + change.RepositoryPath + PegSeparator + change.PegRevision.ToString(CultureInfo.InvariantCulture);
-            var arguments = string.Format(CultureInfo.InvariantCulture, RevisionDiffCommand, fromRevision - 1, toRevision) +
+            var arguments = string.Format(CultureInfo.InvariantCulture, RevisionDiffCommand, Number(range.From) - 1, Number(range.To)) +
                 SvnDiffService.Quote(target);
             return SvnDiffService.RunSvn(arguments, workingDirectory, cancellationToken: cancellationToken);
         }
@@ -151,6 +155,11 @@ namespace CommitMineSweeper.Services
             var prefix = directoryPath + "/";
             return repositoryPath.StartsWith(prefix, StringComparison.Ordinal) ? repositoryPath.Substring(prefix.Length) : null;
         }
+
+        /// <summary>
+        /// SVN 리비전 번호를 읽습니다.
+        /// </summary>
+        private static long Number(Revision revision) => long.Parse(revision.Id, CultureInfo.InvariantCulture);
 
         /// <summary>
         /// SVN 로그의 UTC 시각을 로컬 시각으로 바꿉니다.

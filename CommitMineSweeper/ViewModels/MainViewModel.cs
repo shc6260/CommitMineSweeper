@@ -41,9 +41,9 @@ namespace CommitMineSweeper.ViewModels
 
         private readonly IVersionControlService _versionControl = new VersionControlService();
         private readonly LocalLogService _localLogService = new LocalLogService();
-        private readonly SvnHistoryService _svnHistoryService = new SvnHistoryService();
+        private readonly IRevisionHistoryService _history = new RevisionHistoryService();
         // 커밋 리뷰 중일 때 화면 파일 경로별 저장소 변경 정보입니다. 작업 변경 리뷰 중이면 null입니다.
-        private IReadOnlyDictionary<string, SvnRevisionChange> _revisionChanges;
+        private IReadOnlyDictionary<string, RevisionChange> _revisionChanges;
         private string _commitMessageDraft;
         private string _suggestedCommitMessage;
         private ReviewFollowUpService _followUps;
@@ -70,12 +70,12 @@ namespace CommitMineSweeper.ViewModels
         public DiffViewModel Diff => _diff ??= new DiffViewModel(this);
 
 
-        private SvnRevisionRange _reviewRange;
+        private RevisionRange _reviewRange;
 
         /// <summary>
         /// 리뷰 중인 연속 커밋 범위입니다. 작업 복사본의 커밋 전 변경을 리뷰 중이면 null입니다.
         /// </summary>
-        public SvnRevisionRange ReviewRange
+        public RevisionRange ReviewRange
         {
             get => _reviewRange;
 
@@ -400,10 +400,10 @@ namespace CommitMineSweeper.ViewModels
         private RelayCommand _selectRevisionCommand;
 
         /// <summary>
-        /// 작업 복사본에 받은 커밋 중 하나를 골라 리뷰 대상으로 엽니다. 아직 SVN에서만 지원합니다.
+        /// 작업 복사본에 받은 커밋 중 하나를 골라 리뷰 대상으로 엽니다.
         /// </summary>
         public RelayCommand SelectRevisionCommand => _selectRevisionCommand ??= new RelayCommand(SelectRevision,
-            () => CanChangeSelection && !string.IsNullOrEmpty(SelectedWorkingCopyPath) && !VersionControlService.IsGit(SelectedWorkingCopyPath));
+            () => CanChangeSelection && !string.IsNullOrEmpty(SelectedWorkingCopyPath));
 
 
         private RelayCommand _returnToWorkingCopyCommand;
@@ -560,11 +560,11 @@ namespace CommitMineSweeper.ViewModels
             if (string.IsNullOrEmpty(path) || !CanChangeSelection)
                 return;
 
-            (IReadOnlyList<SvnRevision> Revisions, bool HasMore) firstPage;
+            (IReadOnlyList<Revision> Revisions, bool HasMore) firstPage;
             IsLoadingWorkingCopy = true;
             try
             {
-                var load = Task.Run(() => _svnHistoryService.GetRevisions(path, RevisionPickerViewModel.RevisionLimit));
+                var load = Task.Run(() => _history.GetRevisions(path, RevisionPickerViewModel.RevisionLimit));
                 await RunInProgressAsync("커밋 목록을 불러오는 중...", load);
                 firstPage = await load;
             }
@@ -579,7 +579,7 @@ namespace CommitMineSweeper.ViewModels
             }
 
             var picker = this.ShowWindow<RevisionPickerWindow, RevisionPickerViewModel>(
-                () => new RevisionPickerViewModel(this, path, _svnHistoryService, firstPage));
+                () => new RevisionPickerViewModel(this, path, _history, firstPage));
 
             if (picker.IsConfirmed && picker.SelectedRange != null)
                 await OpenRevisionAsync(path, picker.SelectedRange);
@@ -590,7 +590,7 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// 커밋 범위에서 바뀐 파일 중 작업 복사본 폴더 아래의 파일을 목록에 올리고 모두 리뷰 대상으로 체크합니다.
         /// </summary>
-        private async Task OpenRevisionAsync(string path, SvnRevisionRange range)
+        private async Task OpenRevisionAsync(string path, RevisionRange range)
         {
             if (IsWorkingCopyBusy)
                 return;
@@ -599,7 +599,7 @@ namespace CommitMineSweeper.ViewModels
             StatusMessage = range.Label + " 커밋의 변경 파일을 불러오는 중...";
             try
             {
-                var load = Task.Run(() => _svnHistoryService.GetChangedFiles(path, range.From, range.To));
+                var load = Task.Run(() => _history.GetChangedFiles(path, range));
                 await RunInProgressAsync(StatusMessage, load);
                 var allChanges = await load;
                 // 문서 파일은 코드 리뷰에 도움이 되지 않고 diff만 크게 만들어 목록에서 뺍니다.
@@ -647,7 +647,7 @@ namespace CommitMineSweeper.ViewModels
                 return (path, token) => _versionControl.CreateDiff(path, directory, token);
 
             return (path, token) => changes.TryGetValue(path, out var change)
-                ? _svnHistoryService.CreateDiff(change, range.From, range.To, directory, token)
+                ? _history.CreateDiff(change, range, directory, token)
                 : string.Empty;
         }
 

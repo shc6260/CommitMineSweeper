@@ -55,8 +55,8 @@
             <controls:MineListBox.View>
                 <GridView>
                     <GridViewColumn
-                        Width="70"
-                        DisplayMemberBinding="{Binding NumberText}"
+                        Width="80"
+                        DisplayMemberBinding="{Binding Label}"
                         Header="리비전" />
                     <GridViewColumn
                         Width="100"
@@ -108,7 +108,7 @@
                 Margin="12,0,0,0"
                 VerticalAlignment="Center"
                 Style="{StaticResource FooterTextStyle}"
-                Text="SVN에만 있고 아직 받지 않은 수정사항은 리뷰 정확도를 위해 목록에 표시하지 않습니다. 필요하면 업데이트하세요."
+                Text="원격 저장소에만 있고 아직 받지 않은 커밋은 리뷰 정확도를 위해 목록에 표시하지 않습니다. 필요하면 업데이트하세요."
                 TextWrapping="Wrap" />
         </DockPanel>
 

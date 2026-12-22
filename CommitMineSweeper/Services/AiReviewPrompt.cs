@@ -47,12 +47,12 @@ JSON 문자열 값은 한국어로 작성하세요.
         /// <summary>
         /// 이미 커밋된 리비전 범위를 리뷰할 때 공통 지침 뒤에 붙이는 범위 안내입니다.
         /// </summary>
-        internal static string CreateRevisionScopeNote(SvnRevisionRange range)
+        internal static string CreateRevisionScopeNote(RevisionRange range)
         {
             var builder = new StringBuilder();
             builder.AppendLine(range.IsSingle
-                ? $"이번 diff는 아직 커밋 전인 변경이 아니라 이미 커밋된 SVN 리비전 r{range.To}의 변경입니다."
-                : $"이번 diff는 아직 커밋 전인 변경이 아니라 이미 커밋된 SVN 리비전 r{range.From}부터 r{range.To}까지의 누적 변경입니다. 파일별로 r{range.From - 1}과 r{range.To}를 비교했습니다.");
+                ? $"이번 diff는 아직 커밋 전인 변경이 아니라 이미 커밋된 리비전 {range.To.Label}의 변경입니다."
+                : $"이번 diff는 아직 커밋 전인 변경이 아니라 이미 커밋된 리비전 {range.From.Label}부터 {range.To.Label}까지의 누적 변경입니다. 파일별로 {range.From.Label} 직전 상태와 {range.To.Label}을 비교했습니다.");
             builder.AppendLine("각 TARGET은 바뀐 파일의 작업 복사본 경로입니다. 포함된 커밋:");
             builder.AppendLine(range.Details);
             builder.AppendLine("작업 복사본의 파일은 이 리비전 이후에 다시 수정되었을 수 있습니다. 관련 코드가 diff와 맞지 않으면 그 차이를 근거로 단정하지 말고 확인 필요로 표시하세요.");

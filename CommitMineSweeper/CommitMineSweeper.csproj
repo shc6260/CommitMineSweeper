@@ -176,9 +176,9 @@
     <Compile Include="Services\SvnHistoryService.cs" />
     <Compile Include="Services\ReviewDiffFiles.cs" />
     <Compile Include="Services\ReviewFileFilter.cs" />
-    <Compile Include="Models\SvnRevision.cs" />
-    <Compile Include="Models\SvnRevisionChange.cs" />
-    <Compile Include="Models\SvnRevisionRange.cs" />
+    <Compile Include="Models\Revision.cs" />
+    <Compile Include="Models\RevisionChange.cs" />
+    <Compile Include="Models\RevisionRange.cs" />
     <Compile Include="Helpers\MessageExtensions.cs" />
     <Compile Include="Services\LocalLogService.cs" />
     <Compile Include="Services\SingleInstanceService.cs" />
@@ -192,6 +192,9 @@
     <Compile Include="Services\SvnVersionControlService.cs" />
     <Compile Include="Services\GitVersionControlService.cs" />
     <Compile Include="Services\VersionControlService.cs" />
+    <Compile Include="Services\IRevisionHistoryService.cs" />
+    <Compile Include="Services\GitHistoryService.cs" />
+    <Compile Include="Services\RevisionHistoryService.cs" />
     <Compile Include="Services\UserSettingsStore.cs" />
     <Compile Include="Views\MessageWindow.xaml.cs">
       <DependentUpon>MessageWindow.xaml</DependentUpon>

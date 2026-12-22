@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
@@ -32,8 +33,20 @@ namespace CommitMineSweeper.Services
             return false;
         }
 
-        public IReadOnlyList<string> GetChangedFilePaths(string workingDirectory) =>
-            For(workingDirectory).GetChangedFilePaths(workingDirectory);
+        public IReadOnlyList<string> GetChangedFilePaths(string workingDirectory)
+        {
+            try
+            {
+                return For(workingDirectory).GetChangedFilePaths(workingDirectory);
+            }
+            // E155007은 SVN 작업 복사본이 아니라는 뜻입니다. Git도 아니어서 SVN으로 넘어온 폴더입니다.
+            catch (InvalidOperationException ex) when (ex.Message.Contains("E155007"))
+            {
+                throw new InvalidOperationException(
+                    "Git 저장소나 SVN 작업 복사본이 아닙니다: " + workingDirectory + Environment.NewLine +
+                    "소스가 있는 폴더를 선택하세요.", ex);
+            }
+        }
 
         public string CreateDiff(string path, string workingDirectory, CancellationToken cancellationToken = default) =>
             For(workingDirectory).CreateDiff(path, workingDirectory, cancellationToken);

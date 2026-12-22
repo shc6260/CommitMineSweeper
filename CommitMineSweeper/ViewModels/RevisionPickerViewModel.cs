@@ -18,13 +18,13 @@ namespace CommitMineSweeper.ViewModels
     {
         #region Constructors
 
-        internal RevisionPickerViewModel(ViewModelBase parentViewModel, string workingCopyPath, SvnHistoryService historyService,
-            (IReadOnlyList<SvnRevision> Revisions, bool HasMore) firstPage)
+        internal RevisionPickerViewModel(ViewModelBase parentViewModel, string workingCopyPath, IRevisionHistoryService historyService,
+            (IReadOnlyList<Revision> Revisions, bool HasMore) firstPage)
             : base(parentViewModel)
         {
             WorkingCopyPath = workingCopyPath;
             _historyService = historyService ?? throw new ArgumentNullException(nameof(historyService));
-            Revisions = new ReadOnlyObservableCollection<SvnRevision>(_revisions);
+            Revisions = new ReadOnlyObservableCollection<Revision>(_revisions);
             SetRevisions(firstPage);
         }
 
@@ -35,8 +35,8 @@ namespace CommitMineSweeper.ViewModels
 
         internal const int RevisionLimit = 100;
 
-        private readonly SvnHistoryService _historyService;
-        private readonly SvnDiffService _svnDiffService = new SvnDiffService();
+        private readonly IRevisionHistoryService _historyService;
+        private readonly IVersionControlService _versionControl = new VersionControlService();
 
         #endregion
 
@@ -51,10 +51,10 @@ namespace CommitMineSweeper.ViewModels
         public string WorkingCopyPath { get; }
 
 
-        private readonly ObservableCollection<SvnRevision> _revisions = new ObservableCollection<SvnRevision>();
+        private readonly ObservableCollection<Revision> _revisions = new ObservableCollection<Revision>();
 
         /// <summary>작업 복사본에 받은 커밋 중 지금까지 불러온 목록입니다. 최신순이며, 더 보기로 뒤에 이어 붙입니다.</summary>
-        public ReadOnlyObservableCollection<SvnRevision> Revisions { get; }
+        public ReadOnlyObservableCollection<Revision> Revisions { get; }
 
 
         private bool _hasMore;
@@ -86,8 +86,9 @@ namespace CommitMineSweeper.ViewModels
                 if (!SetProperty(ref _selectedRevisions, value))
                     return;
 
-                var revisions = value?.OfType<SvnRevision>().ToArray() ?? Array.Empty<SvnRevision>();
-                SelectedRange = revisions.Length == 0 ? null : new SvnRevisionRange(revisions);
+                // 범위의 처음과 끝은 목록 순서(최신순)로 정합니다.
+                var revisions = value?.OfType<Revision>().OrderBy(_revisions.IndexOf).ToArray() ?? Array.Empty<Revision>();
+                SelectedRange = revisions.Length == 0 ? null : new RevisionRange(revisions);
                 OnPropertyChanged(nameof(SelectedRange));
                 OnPropertyChanged(nameof(CanConfirm));
                 OnPropertyChanged(nameof(SelectionText));
@@ -96,7 +97,7 @@ namespace CommitMineSweeper.ViewModels
 
 
         /// <summary>리뷰할 연속 커밋 범위입니다. 선택이 없으면 null입니다.</summary>
-        public SvnRevisionRange SelectedRange { get; private set; }
+        public RevisionRange SelectedRange { get; private set; }
 
 
         /// <summary>선택한 범위를 안내하는 문구입니다.</summary>
@@ -183,10 +184,12 @@ namespace CommitMineSweeper.ViewModels
             IsBusy = true;
             try
             {
-                var check = Task.Run(() => _svnDiffService.GetChangedFilePaths(WorkingCopyPath));
+                var check = Task.Run(() => _versionControl.GetChangedFilePaths(WorkingCopyPath));
                 await RunInProgressAsync("로컬 수정사항을 확인하는 중...", check);
                 var changed = await check;
-                if (changed.Count > 0 && !this.ShowConfirm(
+                // Git은 fast-forward만 받으므로 로컬 수정사항과 충돌이 생기지 않습니다.
+                var isGit = VersionControlService.IsGit(WorkingCopyPath);
+                if (!isGit && changed.Count > 0 && !this.ShowConfirm(
                         $"커밋하지 않은 수정사항 {changed.Count}개가 남아 있습니다." + Environment.NewLine +
                         "업데이트하면 충돌이 발생할 수 있습니다. 진행하시겠습니까?"))
                 {
@@ -199,23 +202,23 @@ namespace CommitMineSweeper.ViewModels
                     var output = _historyService.Update(WorkingCopyPath);
                     return (Output: output, Page: _historyService.GetRevisions(WorkingCopyPath, RevisionLimit));
                 });
-                await RunInProgressAsync("SVN 업데이트 중...", update);
+                await RunInProgressAsync("업데이트 중...", update);
                 var result = await update;
                 HasUpdated = true;
 
-                var previous = SelectedRange?.Revisions.Select(revision => revision.Number).ToArray() ?? Array.Empty<long>();
+                var previous = SelectedRange?.Revisions.Select(revision => revision.Id).ToArray() ?? Array.Empty<string>();
                 SetRevisions(result.Page);
-                var restored = Revisions.Where(revision => previous.Contains(revision.Number)).ToList();
+                var restored = Revisions.Where(revision => previous.Contains(revision.Id)).ToList();
                 if (restored.Count > 0)
                     SelectedRevisions = restored;
                 StatusText = "업데이트 완료 · " + StatusText;
-                if (HasConflict(result.Output))
+                if (!isGit && HasConflict(result.Output))
                     this.ShowOk("업데이트 중 충돌이 발생했습니다. TortoiseSVN에서 충돌을 해결하세요." + Environment.NewLine + result.Output.Trim());
             }
             catch (Exception ex)
             {
                 StatusText = "업데이트하지 못했습니다.";
-                this.ShowOk("SVN 업데이트에 실패했습니다." + Environment.NewLine + ex.Message);
+                this.ShowOk("업데이트에 실패했습니다." + Environment.NewLine + ex.Message);
             }
             finally
             {
@@ -234,7 +237,7 @@ namespace CommitMineSweeper.ViewModels
             IsBusy = true;
             try
             {
-                var oldest = _revisions[_revisions.Count - 1].Number;
+                var oldest = _revisions[_revisions.Count - 1];
                 var load = Task.Run(() => _historyService.GetRevisions(WorkingCopyPath, RevisionLimit, oldest));
                 await RunInProgressAsync("이전 커밋을 불러오는 중...", load);
                 var page = await load;
@@ -254,11 +257,11 @@ namespace CommitMineSweeper.ViewModels
         }
 
         /// <summary>커밋 목록을 첫 페이지로 바꾸고 최신 커밋을 선택합니다.</summary>
-        private void SetRevisions((IReadOnlyList<SvnRevision> Revisions, bool HasMore) page)
+        private void SetRevisions((IReadOnlyList<Revision> Revisions, bool HasMore) page)
         {
             SelectedRevisions = null;
             _revisions.Clear();
-            foreach (var revision in page.Revisions ?? Array.Empty<SvnRevision>())
+            foreach (var revision in page.Revisions ?? Array.Empty<Revision>())
                 _revisions.Add(revision);
             HasMore = page.HasMore;
             UpdateStatusText();

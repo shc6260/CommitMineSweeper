@@ -23,13 +23,13 @@ namespace CommitMineSweeper.Services
         private const string PrefixCommand = "rev-parse --show-prefix";
         private const string VerifyHeadCommand = "rev-parse --verify -q HEAD";
         private const string StatusCommand = "status --porcelain=v1 -z --untracked-files=all --no-renames --ignore-submodules=all -- ";
-        private const string DiffOptions = "diff --no-color --no-ext-diff --no-textconv --no-renames ";
+        internal const string DiffOptions = "diff --no-color --no-ext-diff --no-textconv --no-renames ";
         private const string AddCommand = "add -- ";
         private const string ResetCommand = "reset -q -- ";
         private const string CommitCommand = "commit -F ";
 
         // 커밋이 하나도 없는 저장소에서 HEAD 대신 비교할 빈 트리입니다.
-        private const string EmptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+        internal const string EmptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
         private const string UntrackedStatus = "??";
         private const string AddedThenDeletedStatus = "AD";
@@ -142,7 +142,7 @@ namespace CommitMineSweeper.Services
                 .ToArray();
         }
 
-        private static bool HasHead(string workingDirectory)
+        internal static bool HasHead(string workingDirectory)
         {
             try
             {
@@ -158,7 +158,7 @@ namespace CommitMineSweeper.Services
         /// <summary>
         /// Git CLI를 실행하고 출력과 종료 상태를 처리합니다.
         /// </summary>
-        private static string RunGit(string arguments, string workingDirectory, int timeoutMilliseconds = DefaultTimeoutMilliseconds,
+        internal static string RunGit(string arguments, string workingDirectory, int timeoutMilliseconds = DefaultTimeoutMilliseconds,
             bool decodeDiff = false, bool allowDifference = false, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();

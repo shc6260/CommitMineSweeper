@@ -7,29 +7,29 @@ namespace CommitMineSweeper.Models
     /// <summary>
     /// 함께 리뷰할 연속된 커밋 묶음입니다.
     /// </summary>
-    public sealed class SvnRevisionRange
+    public sealed class RevisionRange
     {
-        internal SvnRevisionRange(IEnumerable<SvnRevision> revisions)
+        internal RevisionRange(IEnumerable<Revision> revisions)
         {
-            Revisions = revisions?.OrderByDescending(revision => revision.Number).ToArray() ?? Array.Empty<SvnRevision>();
+            Revisions = revisions?.ToArray() ?? Array.Empty<Revision>();
             if (Revisions.Count == 0)
                 throw new ArgumentException("커밋을 하나 이상 선택하세요.", nameof(revisions));
         }
 
-        /// <summary>범위에 포함된 커밋입니다. 최신순입니다.</summary>
-        public IReadOnlyList<SvnRevision> Revisions { get; }
+        /// <summary>범위에 포함된 커밋입니다. 최신순으로 전달받습니다.</summary>
+        public IReadOnlyList<Revision> Revisions { get; }
 
-        /// <summary>범위의 가장 오래된 리비전입니다.</summary>
-        public long From => Revisions[Revisions.Count - 1].Number;
+        /// <summary>범위의 가장 오래된 커밋입니다.</summary>
+        public Revision From => Revisions[Revisions.Count - 1];
 
-        /// <summary>범위의 가장 최신 리비전입니다.</summary>
-        public long To => Revisions[0].Number;
+        /// <summary>범위의 가장 최신 커밋입니다.</summary>
+        public Revision To => Revisions[0];
 
         /// <summary>커밋 하나만 선택했는지 나타냅니다.</summary>
         public bool IsSingle => Revisions.Count == 1;
 
         /// <summary>화면에 표시할 범위입니다. 예: r10 또는 r10~r13</summary>
-        public string Label => IsSingle ? "r" + To : "r" + From + "~r" + To;
+        public string Label => IsSingle ? To.Label : From.Label + "~" + To.Label;
 
         /// <summary>화면에 표시할 작성자, 날짜, 메시지 요약입니다.</summary>
         public string Summary
@@ -46,6 +46,6 @@ namespace CommitMineSweeper.Models
 
         /// <summary>범위에 포함된 커밋 메시지를 한 줄씩 모은 설명입니다.</summary>
         public string Details => string.Join(Environment.NewLine,
-            Revisions.Select(revision => revision.NumberText + " " + revision.Author + " · " + revision.MessageLine));
+            Revisions.Select(revision => revision.Label + " " + revision.Author + " · " + revision.MessageLine));
     }
 }
