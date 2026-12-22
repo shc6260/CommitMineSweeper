@@ -188,6 +188,8 @@
     <Compile Include="Services\VisualStudioNavigationService.cs" />
     <Compile Include="Services\DiffSyntaxHighlighter.cs" />
     <Compile Include="Services\SvnCommitService.cs" />
+    <Compile Include="Services\IVersionControlService.cs" />
+    <Compile Include="Services\SvnVersionControlService.cs" />
     <Compile Include="Services\UserSettingsStore.cs" />
     <Compile Include="Views\MessageWindow.xaml.cs">
       <DependentUpon>MessageWindow.xaml</DependentUpon>

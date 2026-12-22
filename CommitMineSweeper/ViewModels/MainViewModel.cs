@@ -39,9 +39,8 @@ namespace CommitMineSweeper.ViewModels
 
         #region Fields
 
-        private readonly SvnDiffService _svnDiffService = new SvnDiffService();
+        private readonly IVersionControlService _versionControl = new SvnVersionControlService();
         private readonly LocalLogService _localLogService = new LocalLogService();
-        private readonly SvnCommitService _svnCommitService = new SvnCommitService();
         private readonly SvnHistoryService _svnHistoryService = new SvnHistoryService();
         // 커밋 리뷰 중일 때 화면 파일 경로별 저장소 변경 정보입니다. 작업 변경 리뷰 중이면 null입니다.
         private IReadOnlyDictionary<string, SvnRevisionChange> _revisionChanges;
@@ -501,7 +500,7 @@ namespace CommitMineSweeper.ViewModels
         private async Task LoadWorkingCopyAsync(string path, string previousPath, ExternalReview request)
         {
             path = UserSettingsStore.ResolveWorkingCopyPath(path);
-            var paths = await Task.Run(() => _svnDiffService.GetChangedFilePaths(path));
+            var paths = await Task.Run(() => _versionControl.GetChangedFilePaths(path));
             if (request != null && previousPath != null)
             {
                 // 기존 창은 새 리뷰의 파일과 diff가 모두 준비된 뒤에만 교체합니다.
@@ -645,7 +644,7 @@ namespace CommitMineSweeper.ViewModels
             var range = ReviewRange;
             var changes = _revisionChanges;
             if (range == null || changes == null)
-                return (path, token) => _svnDiffService.CreateDiff(path, directory, token);
+                return (path, token) => _versionControl.CreateDiff(path, directory, token);
 
             return (path, token) => changes.TryGetValue(path, out var change)
                 ? _svnHistoryService.CreateDiff(change, range.From, range.To, directory, token)
@@ -806,7 +805,7 @@ namespace CommitMineSweeper.ViewModels
 
             // 외부 리뷰는 항상 작업 복사본의 커밋 전 변경을 대상으로 합니다.
             var directory = SelectedWorkingCopyPath;
-            var diffs = await LoadDiffsAsync(paths, (path, token) => _svnDiffService.CreateDiff(path, directory, token), CancellationToken.None);
+            var diffs = await LoadDiffsAsync(paths, (path, token) => _versionControl.CreateDiff(path, directory, token), CancellationToken.None);
             var lines = await ParseDiffsAsync(diffs, CancellationToken.None);
 
             if (refreshedPaths != null)
@@ -961,7 +960,7 @@ namespace CommitMineSweeper.ViewModels
             try
             {
                 var paths = selected.Select(file => file.Path).ToArray();
-                var commitTask = Task.Run(() => _svnCommitService.Commit(directory, paths, message));
+                var commitTask = Task.Run(() => _versionControl.Commit(directory, paths, message));
                 await RunInProgressAsync(StatusMessage, commitTask);
                 var output = await commitTask;
 
