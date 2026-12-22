@@ -139,6 +139,34 @@ namespace CommitMineSweeper.ViewModels
         private ReadOnlyObservableCollection<CommitFileItemViewModel> _files;
 
         /// <summary>
+        /// 모든 파일이 체크되었으면 true, 하나도 없으면 false, 일부면 null입니다.
+        /// </summary>
+        public bool? AreAllFilesSelected
+        {
+            get
+            {
+                var selected = Files.Count(file => file.IsSelectedForCommit);
+                return selected == 0 ? false : selected == Files.Count ? true : (bool?)null;
+            }
+        }
+
+
+        private RelayCommand _toggleAllFilesCommand;
+
+        /// <summary>
+        /// 모두 체크되어 있으면 전부 해제하고, 그렇지 않으면 전부 체크합니다.
+        /// </summary>
+        public RelayCommand ToggleAllFilesCommand => _toggleAllFilesCommand ??= new RelayCommand(
+            () =>
+            {
+                var select = AreAllFilesSelected != true;
+                foreach (var file in Files)
+                    file.IsSelectedForCommit = select;
+            },
+            () => CanChangeSelection && Files.Count > 0);
+
+
+        /// <summary>
         /// 화면에 바인딩하는 읽기 전용 변경 파일 목록입니다.
         /// </summary>
         public ReadOnlyObservableCollection<CommitFileItemViewModel> Files => _files ??= new ReadOnlyObservableCollection<CommitFileItemViewModel>(InnerFiles);
@@ -549,6 +577,15 @@ namespace CommitMineSweeper.ViewModels
                 file.PropertyChanged += OnReviewScopeChanged;
                 InnerFiles.Add(file);
             }
+
+            NotifyFileSelectionChanged();
+        }
+
+        /// <summary>전체 선택 표시와 버튼 활성 상태를 갱신합니다.</summary>
+        private void NotifyFileSelectionChanged()
+        {
+            OnPropertyChanged(nameof(AreAllFilesSelected));
+            _toggleAllFilesCommand?.NotifyCanExecuteChanged();
         }
 
         /// <summary>
@@ -662,6 +699,7 @@ namespace CommitMineSweeper.ViewModels
         private void OnReviewScopeChanged(object sender, PropertyChangedEventArgs e)
         {
             ResetReview();
+            NotifyFileSelectionChanged();
             _commitCommand?.NotifyCanExecuteChanged();
         }
 
@@ -973,6 +1011,8 @@ namespace CommitMineSweeper.ViewModels
                     InnerFiles.Remove(file);
                 }
 
+                NotifyFileSelectionChanged();
+
                 SelectedFile = Files.FirstOrDefault();
                 StatusMessage = string.IsNullOrWhiteSpace(output) ? "커밋 명령이 종료되었습니다." : output.Trim();
             }
@@ -1010,6 +1050,7 @@ namespace CommitMineSweeper.ViewModels
         {
             Settings.IsBusy = IsWorkingCopyBusy;
             OnPropertyChanged(nameof(CanChangeSelection));
+            _toggleAllFilesCommand?.NotifyCanExecuteChanged();
             _updateCommand?.NotifyCanExecuteChanged();
             _browseWorkingCopyCommand?.NotifyCanExecuteChanged();
             _reviewCommand?.NotifyCanExecuteChanged();

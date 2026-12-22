@@ -23,6 +23,18 @@
             Style="{StaticResource SectionTitleTextStyle}"
             Text="{Binding FileListTitle}" />
 
+        <!--
+            파일별 체크박스와 왼쪽을 맞춘다. 일부만 선택되어 있으면 중간 상태로 표시하고, 누르면 전체를 선택한다.
+        -->
+        <CheckBox
+            Grid.Row="1"
+            Margin="11,0,0,6"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Command="{Binding ToggleAllFilesCommand}"
+            Content="전체 선택"
+            IsChecked="{Binding AreAllFilesSelected, Mode=OneWay}" />
+
         <controls:MineListBox
             Grid.Row="2"
             BorderBrush="{StaticResource BorderBrush}"
