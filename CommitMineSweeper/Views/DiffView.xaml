@@ -301,7 +301,7 @@
                 <TextBlock
                     Margin="8,5"
                     Style="{StaticResource LabelTextStyle}"
-                    Text="이전 (SVN BASE)" />
+                    Text="이전 (마지막 커밋)" />
                 <TextBlock
                     Grid.Column="1"
                     Margin="8,5"

@@ -167,7 +167,7 @@ namespace CommitMineSweeper.Services
             };
 
             result.Issues.Add("리뷰할 변경 내용이 없습니다.");
-            result.Recommendations.Add("TortoiseSVN에서 선택된 파일과 변경 상태를 다시 확인하세요.");
+            result.Recommendations.Add("형상관리 도구에서 선택된 파일과 변경 상태를 다시 확인하세요.");
 
             return result;
         }

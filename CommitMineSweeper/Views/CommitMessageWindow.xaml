@@ -2,7 +2,7 @@
     x:Class="CommitMineSweeper.Views.CommitMessageWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="SVN 커밋"
+    Title="커밋"
     Width="480"
     Background="{StaticResource SurfaceBrush}"
     FocusManager.FocusedElement="{Binding ElementName=MessageInput}"

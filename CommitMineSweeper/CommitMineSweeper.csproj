@@ -190,6 +190,8 @@
     <Compile Include="Services\SvnCommitService.cs" />
     <Compile Include="Services\IVersionControlService.cs" />
     <Compile Include="Services\SvnVersionControlService.cs" />
+    <Compile Include="Services\GitVersionControlService.cs" />
+    <Compile Include="Services\VersionControlService.cs" />
     <Compile Include="Services\UserSettingsStore.cs" />
     <Compile Include="Views\MessageWindow.xaml.cs">
       <DependentUpon>MessageWindow.xaml</DependentUpon>

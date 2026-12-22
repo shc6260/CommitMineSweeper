@@ -153,9 +153,9 @@ namespace CommitMineSweeper.Services
         }
 
         /// <summary>
-        /// SVN diff의 표준 출력 바이트를 읽고 문자열로 변환합니다.
+        /// diff의 표준 출력 바이트를 읽고 문자열로 변환합니다.
         /// </summary>
-        private static async Task<string> ReadDiffOutputAsync(Stream stream)
+        internal static async Task<string> ReadDiffOutputAsync(Stream stream)
         {
             using (var buffer = new MemoryStream())
             {

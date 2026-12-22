@@ -26,7 +26,7 @@ namespace CommitMineSweeper.ViewModels
         public MainViewModel()
         {
             var settings = Settings;
-            StatusMessage = "리뷰할 SVN 작업 복사본을 선택하세요.";
+            StatusMessage = "리뷰할 SVN 작업 복사본 또는 Git 폴더를 선택하세요.";
             RiskLevel = "-";
             ReviewSummary = "아직 AI 리뷰를 실행하지 않았습니다.";
             settings.PropertyChanged += OnSettingsChanged;
@@ -39,7 +39,7 @@ namespace CommitMineSweeper.ViewModels
 
         #region Fields
 
-        private readonly IVersionControlService _versionControl = new SvnVersionControlService();
+        private readonly IVersionControlService _versionControl = new VersionControlService();
         private readonly LocalLogService _localLogService = new LocalLogService();
         private readonly SvnHistoryService _svnHistoryService = new SvnHistoryService();
         // 커밋 리뷰 중일 때 화면 파일 경로별 저장소 변경 정보입니다. 작업 변경 리뷰 중이면 null입니다.
@@ -167,7 +167,7 @@ namespace CommitMineSweeper.ViewModels
         private bool _isLoadingWorkingCopy;
 
         /// <summary>
-        /// SVN 변경 파일 목록을 조회 중인지 나타냅니다.
+        /// 변경 파일 목록을 조회 중인지 나타냅니다.
         /// </summary>
         public bool IsLoadingWorkingCopy
         {
@@ -205,7 +205,7 @@ namespace CommitMineSweeper.ViewModels
         private string _selectedWorkingCopyPath;
 
         /// <summary>
-        /// 현재 선택한 SVN 작업 복사본 경로입니다.
+        /// 현재 선택한 작업 폴더 경로입니다.
         /// </summary>
         public string SelectedWorkingCopyPath
         {
@@ -292,7 +292,7 @@ namespace CommitMineSweeper.ViewModels
         private bool _isCommitting;
 
         /// <summary>
-        /// SVN 커밋이 실행 중인지 나타냅니다.
+        /// 커밋이 실행 중인지 나타냅니다.
         /// </summary>
         public bool IsCommitting
         {
@@ -400,10 +400,10 @@ namespace CommitMineSweeper.ViewModels
         private RelayCommand _selectRevisionCommand;
 
         /// <summary>
-        /// 작업 복사본에 받은 커밋 중 하나를 골라 리뷰 대상으로 엽니다.
+        /// 작업 복사본에 받은 커밋 중 하나를 골라 리뷰 대상으로 엽니다. 아직 SVN에서만 지원합니다.
         /// </summary>
         public RelayCommand SelectRevisionCommand => _selectRevisionCommand ??= new RelayCommand(SelectRevision,
-            () => CanChangeSelection && !string.IsNullOrEmpty(SelectedWorkingCopyPath));
+            () => CanChangeSelection && !string.IsNullOrEmpty(SelectedWorkingCopyPath) && !VersionControlService.IsGit(SelectedWorkingCopyPath));
 
 
         private RelayCommand _returnToWorkingCopyCommand;
@@ -427,7 +427,7 @@ namespace CommitMineSweeper.ViewModels
         {
             using (var dialog = new Forms.FolderBrowserDialog())
             {
-                dialog.Description = "리뷰할 SVN 작업 복사본을 선택하세요.";
+                dialog.Description = "리뷰할 SVN 작업 복사본 또는 Git 폴더를 선택하세요.";
                 dialog.ShowNewFolderButton = false;
                 if (Directory.Exists(SelectedWorkingCopyPath))
                     dialog.SelectedPath = SelectedWorkingCopyPath;
@@ -485,7 +485,7 @@ namespace CommitMineSweeper.ViewModels
                 if (request == null)
                     SelectedWorkingCopyPath = previousPath;
 
-                StatusMessage = request == null ? "SVN 작업 복사본을 불러오지 못했습니다." : "외부 리뷰를 불러오지 못했습니다.";
+                StatusMessage = request == null ? "작업 폴더를 불러오지 못했습니다." : "외부 리뷰를 불러오지 못했습니다.";
                 this.ShowOk(StatusMessage + Environment.NewLine + ex.Message);
             }
             finally
@@ -495,7 +495,7 @@ namespace CommitMineSweeper.ViewModels
         }
 
         /// <summary>
-        /// SVN 변경 목록을 조회하고 UI 스레드에서 파일 행을 다시 구성합니다.
+        /// 변경 목록을 조회하고 UI 스레드에서 파일 행을 다시 구성합니다.
         /// </summary>
         private async Task LoadWorkingCopyAsync(string path, string previousPath, ExternalReview request)
         {
@@ -792,7 +792,7 @@ namespace CommitMineSweeper.ViewModels
             }
         }
 
-        /// <summary>SVN 변경 목록에 실제로 있는 파일만 선택하고 전달받은 결과를 연결합니다.</summary>
+        /// <summary>변경 목록에 실제로 있는 파일만 선택하고 전달받은 결과를 연결합니다.</summary>
         private async Task ApplyExternalReviewAsync(ExternalReview request, IReadOnlyList<string> refreshedPaths = null)
         {
             var targets = new HashSet<string>(request.Files, StringComparer.OrdinalIgnoreCase);
@@ -800,7 +800,7 @@ namespace CommitMineSweeper.ViewModels
             if (paths.Length != targets.Count)
             {
                 var missing = targets.Except(paths, StringComparer.OrdinalIgnoreCase);
-                throw new InvalidDataException("SVN 변경 목록에 없는 파일:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
+                throw new InvalidDataException("변경 목록에 없는 파일:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
             }
 
             // 외부 리뷰는 항상 작업 복사본의 커밋 전 변경을 대상으로 합니다.
@@ -820,7 +820,7 @@ namespace CommitMineSweeper.ViewModels
             StatusMessage = "외부 리뷰를 불러왔습니다.";
         }
 
-        /// <summary>선택한 파일의 SVN diff를 지정한 조회 함수로 수집합니다.</summary>
+        /// <summary>선택한 파일의 diff를 지정한 조회 함수로 수집합니다.</summary>
         private static Task<Dictionary<string, string>> LoadDiffsAsync(string[] paths,
             Func<string, CancellationToken, string> createDiff, CancellationToken cancellationToken)
         {
@@ -925,7 +925,7 @@ namespace CommitMineSweeper.ViewModels
         #endregion
 
 
-        #region SVN Commit
+        #region Commit
 
         /// <summary>
         /// 커밋할 파일이 체크되어 있고 현재 작업 상태와 리뷰 판단이 커밋을 허용하는지 확인합니다.
@@ -933,7 +933,7 @@ namespace CommitMineSweeper.ViewModels
         private bool CanCommit() => CanChangeSelection && !IsRevisionReview &&Files.Any(file => file.IsSelectedForCommit) && (!HasReviewResult || CommitDecision != CommitDecisionType.Blocked);
 
         /// <summary>
-        /// 메시지를 입력받아 선택 파일을 SVN에 커밋하고 목록을 갱신합니다.
+        /// 메시지를 입력받아 선택 파일을 커밋하고 목록을 갱신합니다.
         /// </summary>
         private async void CommitAsync()
         {
@@ -956,7 +956,7 @@ namespace CommitMineSweeper.ViewModels
             if (_commitMessageDraft != null || !string.Equals(message, _suggestedCommitMessage, StringComparison.Ordinal))
                 _commitMessageDraft = message;
             IsCommitting = true;
-            StatusMessage = "SVN 커밋 중...";
+            StatusMessage = "커밋 중...";
             try
             {
                 var paths = selected.Select(file => file.Path).ToArray();
@@ -974,11 +974,11 @@ namespace CommitMineSweeper.ViewModels
                 }
 
                 SelectedFile = Files.FirstOrDefault();
-                StatusMessage = string.IsNullOrWhiteSpace(output) ? "SVN 커밋 명령이 종료되었습니다." : output.Trim();
+                StatusMessage = string.IsNullOrWhiteSpace(output) ? "커밋 명령이 종료되었습니다." : output.Trim();
             }
             catch (Exception ex)
             {
-                StatusMessage = "SVN 커밋 결과를 확인하지 못했습니다.";
+                StatusMessage = "커밋 결과를 확인하지 못했습니다.";
                 this.ShowOk(StatusMessage + Environment.NewLine + ex.Message);
             }
             finally
