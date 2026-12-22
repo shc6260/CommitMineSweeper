@@ -106,7 +106,7 @@ namespace CommitMineSweeper.Services
         /// </summary>
         private Action<string> CreateSessionRecorder(AiSessionGroup sessions) => sessionId =>
         {
-            if (!Guid.TryParse(sessionId, out _))
+            if (!Guid.TryParse(sessionId, out _) || sessions?.IsExternal(sessionId) == true)
                 return;
 
             var record = new AiSessionRecord(Provider, sessionId);

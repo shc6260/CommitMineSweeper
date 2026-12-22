@@ -35,7 +35,14 @@ namespace CommitMineSweeper.ViewModels
         /// <summary>
         /// 선택한 AI 제공자의 리뷰 서비스를 반환합니다.
         /// </summary>
-        internal AiReviewService ReviewService => SelectedAiProvider == AiProviderType.Claude ? _claudeReviewService : _codexReviewService;
+        internal AiReviewService ReviewService => GetReviewService(SelectedAiProvider);
+
+
+        /// <summary>
+        /// 선택한 설정을 바꾸지 않고 지정한 AI 제공자의 리뷰 서비스를 반환합니다.
+        /// </summary>
+        internal AiReviewService GetReviewService(AiProviderType provider)
+            => provider == AiProviderType.Claude ? _claudeReviewService : _codexReviewService;
 
 
         /// <summary>

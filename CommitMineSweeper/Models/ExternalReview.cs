@@ -9,8 +9,11 @@ namespace CommitMineSweeper.Models
 {
     internal sealed class ExternalReview
     {
-        private ExternalReview(string workingCopyPath, IReadOnlyList<string> files, ReviewResult result)
+        private ExternalReview(string workingCopyPath, IReadOnlyList<string> files, ReviewResult result,
+            AiProviderType? provider, string sessionId)
         {
+            Provider = provider;
+            SessionId = sessionId;
             WorkingCopyPath = workingCopyPath;
             Files = files;
             Result = result;
@@ -26,6 +29,14 @@ namespace CommitMineSweeper.Models
 
         /// <summary>내부 AI 리뷰와 같은 형식으로 변환한 결과입니다.</summary>
         internal ReviewResult Result { get; }
+
+
+        /// <summary>리뷰한 AI입니다. 전달받지 못했거나 알 수 없는 값이면 null입니다.</summary>
+        internal AiProviderType? Provider { get; }
+
+
+        /// <summary>추가 질문에서 분기할 원본 리뷰 세션 ID입니다. 앱이 만든 세션이 아니므로 지우지 않습니다.</summary>
+        internal string SessionId { get; }
 
 
         /// <summary>외부 리뷰 데이터를 검증하고 파일 경로와 리뷰 결과를 앱 내부 형식으로 변환합니다.</summary>
@@ -66,7 +77,26 @@ namespace CommitMineSweeper.Models
                 SuggestedCommitMessage = review.SuggestedCommitMessage?.Trim()
             };
 
-            return new ExternalReview(directory, files, result);
+            // 세션 정보는 선택 항목이므로 잘못된 값은 리뷰를 거부하지 않고 무시합니다.
+            var provider = ParseProvider(dto.Provider as string);
+            // 어느 CLI의 세션인지 모르면 분기할 수 없습니다. ID는 CLI 인자가 되므로 GUID 형식만 받습니다.
+            var sessionId = provider != null && Guid.TryParseExact(dto.SessionId as string, "D", out var id)
+                ? id.ToString("D")
+                : null;
+
+            return new ExternalReview(directory, files, result, provider, sessionId);
+        }
+
+        /// <summary>지원하는 AI 이름만 변환합니다. 숫자 등 다른 값은 null입니다.</summary>
+        private static AiProviderType? ParseProvider(string value)
+        {
+            if (string.Equals(value, nameof(AiProviderType.Codex), StringComparison.OrdinalIgnoreCase))
+                return AiProviderType.Codex;
+
+            if (string.Equals(value, nameof(AiProviderType.Claude), StringComparison.OrdinalIgnoreCase))
+                return AiProviderType.Claude;
+
+            return null;
         }
     }
 }

@@ -53,8 +53,9 @@ namespace CommitMineSweeper.Services
             else if (_reviewSessionId != null)
             {
                 var forked = await TryAskAsync(AiReviewPrompt.CreateFollowUp(finding, history, question), AiSessionType.Fork, _reviewSessionId, progress, token);
+                // CLI가 분기하지 않고 원본 ID를 돌려주면 다음 질문이 원본에 이어지지 않도록 ID를 버립니다.
                 if (forked != null)
-                    return forked;
+                    return _sessions.IsExternal(forked.SessionId) ? new AiCliReply(forked.Text, null) : forked;
             }
 
             // 세션을 이어 갈 수 없으면 항목, diff, 이전 문답을 직접 넣어 새 세션으로 묻습니다.

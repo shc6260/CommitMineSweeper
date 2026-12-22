@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using CommitMineSweeper.Models;
@@ -12,7 +13,20 @@ namespace CommitMineSweeper.Services
     {
         private readonly object _gate = new object();
         private readonly HashSet<AiSessionRecord> _sessions = new HashSet<AiSessionRecord>();
+        private readonly string _externalSessionId;
         private bool _isClosed;
+
+        /// <param name="externalSessionId">앱 밖에서 만든 원본 세션 ID입니다. 지울 대상으로 기록하지 않습니다.</param>
+        internal AiSessionGroup(string externalSessionId = null)
+        {
+            _externalSessionId = externalSessionId;
+        }
+
+        /// <summary>
+        /// 앱 밖에서 만들어 지우면 안 되는 세션인지 확인합니다.
+        /// </summary>
+        internal bool IsExternal(string sessionId)
+            => _externalSessionId != null && string.Equals(sessionId, _externalSessionId, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// 이 묶음에 세션을 추가합니다. 이미 지운 묶음이면 늦게 알려진 세션도 바로 지웁니다.

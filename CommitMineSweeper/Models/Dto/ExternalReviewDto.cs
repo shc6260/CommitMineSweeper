@@ -14,5 +14,13 @@ namespace CommitMineSweeper.Models.Dto
 
         /// <summary>줄별 리뷰 결과와 커밋 메시지 초안입니다.</summary>
         public ReviewResponseDto Review { get; set; }
+
+
+        /// <summary>리뷰한 AI(Codex 또는 Claude)입니다. 선택 항목이며, 잘못된 형식은 무시할 수 있게 object로 받습니다.</summary>
+        public object Provider { get; set; }
+
+
+        /// <summary>리뷰한 AI 세션의 ID입니다. 선택 항목이며, 잘못된 형식은 무시할 수 있게 object로 받습니다.</summary>
+        public object SessionId { get; set; }
     }
 }

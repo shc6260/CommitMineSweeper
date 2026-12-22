@@ -852,8 +852,10 @@ namespace CommitMineSweeper.ViewModels
             foreach (var file in Files.Where(file => targets.Contains(file.Path)))
                 file.IsSelectedForCommit = true;
 
-            // 외부 세션은 소유하지 않으며 추가 질문 시 앱에서 새 세션을 시작합니다.
-            var followUps = new ReviewFollowUpService(Settings.ReviewService, SelectedWorkingCopyPath, null, diffs, new AiSessionGroup());
+            // 추가 질문은 설정과 무관하게 리뷰한 AI로 원본 세션을 분기합니다. 원본 세션은 앱이 소유하지 않아 지우지 않습니다.
+            var service = request.Provider.HasValue ? Settings.GetReviewService(request.Provider.Value) : Settings.ReviewService;
+            var followUps = new ReviewFollowUpService(service, SelectedWorkingCopyPath, request.SessionId, diffs,
+                new AiSessionGroup(request.SessionId));
             await ApplyReviewResultAsync(paths, request.Result, lines, followUps);
             StatusMessage = "외부 리뷰를 불러왔습니다.";
         }

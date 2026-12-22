@@ -98,7 +98,27 @@ suggestedCommitMessage는 실제 변경만 요약한 한국어 한 줄이며 요
 ```
 
 전달 직전에 대상과 diff를 다시 대조한다. 바뀌었으면 이전 결과를 보내지 않고 다시 리뷰한다.
-리뷰 객체를 PowerShell의 $payload에 담는다. 문자열은 데이터로만 직렬화하고 셸 명령으로 평가하지 않는다.
+리뷰 객체를 PowerShell의 $payload에 해시테이블로 담는다. 문자열은 데이터로만 직렬화하고 셸 명령으로 평가하지 않는다.
+
+앱의 추가 질문이 이 대화를 분기해 이어 갈 수 있도록 선택 항목 `provider`와 `sessionId`를 더한다.
+지금 리뷰한 자신에 해당하는 코드만 실행한다. 다른 AI의 환경 변수가 상속돼 있어도 쓰지 않는다.
+세션 ID는 아래 환경 변수 값만 사용하고 추측하거나 만들지 않는다. 값이 없으면 `sessionId`를 생략한다.
+Codex도 Claude Code도 아니면 두 항목 모두 생략한다.
+
+Codex:
+
+```powershell
+$payload['provider'] = 'Codex'
+if ($env:CODEX_THREAD_ID) { $payload['sessionId'] = $env:CODEX_THREAD_ID }
+```
+
+Claude Code:
+
+```powershell
+$payload['provider'] = 'Claude'
+if ($env:CLAUDE_CODE_SESSION_ID) { $payload['sessionId'] = $env:CLAUDE_CODE_SESSION_ID }
+```
+
 위의 앱 조회와 같은 세션에서 아래 코드를 실행한다. 실행 승인이 필요하면 사용자에게 요청한다.
 
 ```powershell

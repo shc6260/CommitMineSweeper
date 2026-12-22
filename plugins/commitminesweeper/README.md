@@ -4,6 +4,11 @@ Codex와 Claude Code가 [같은 리뷰 스킬](skills/commit-review/SKILL.md)을
 현재 AI가 SVN 또는 Git 변경을 분석하고 Windows 앱에 결과와 커밋 메시지 초안을 전달합니다.
 MCP 서버는 필요 없습니다. 플러그인은 커밋하지 않습니다.
 
+플러그인 0.3.0부터는 리뷰한 AI와 세션 ID(`CODEX_THREAD_ID` 또는 `CLAUDE_CODE_SESSION_ID`)도 함께 전달합니다.
+이를 지원하는 앱에서는 지적 항목의 첫 추가 질문이 원본 리뷰 대화를 분기해 이어 가며, 앱의 AI 설정과 무관하게
+리뷰한 AI를 사용합니다. 원본 대화는 바꾸거나 지우지 않습니다. 세션 ID가 없거나 분기에 실패하면 diff와 지적 내용을 담아
+새 세션으로 질문합니다. 분기는 원본 대화 전체를 이어받으므로 대화가 길면 토큰 사용량이 늘어납니다.
+
 ## 설치
 
 Windows에 CommitMineSweeper 앱과 작업 폴더에 맞는 SVN 또는 Git CLI가 필요합니다. Git은 앱 1.0.9.0 이상과 플러그인 0.2.0 이상을 사용하세요.
