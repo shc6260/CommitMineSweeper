@@ -4,7 +4,27 @@ CommitMineSweeper는 **SVN·Git 변경 내용을 AI와 함께 검토하고 개�
 
 AI는 확률적으로 응답하기 때문에 그럴듯한 답변도 실제 코드와 맞지 않을 수 있습니다. 잘못된 변경이 저장소에 반영되는 일을 줄이기 위해, 개발자가 커밋 직전에 변경사항을 한 번 더 명시적으로 확인하도록 만들었습니다. AI는 문제와 확인 질문, 커밋 메시지 초안을 제안하고, 최종 판단은 개발자가 합니다.
 
-**[Windows 설치 파일 다운로드](https://apps.shinheechan.com/commitminesweeper/releases/CommitMineSweeper-Setup.msi)** · [Codex 및 Claude Code 플러그인 설치](plugins/commitminesweeper/README.md)
+**[Windows 설치 파일 다운로드](https://apps.shinheechan.com/commitminesweeper/releases/CommitMineSweeper-Setup.msi)** · **[Codex·Claude Code 플러그인 설치](#플러그인-설치)**
+
+## 플러그인 설치
+
+Codex나 Claude Code 대화에서 바로 리뷰를 시작하고 결과를 앱에서 확인할 수 있습니다. 위의 Windows 앱을 먼저 설치한 뒤, 사용하는 도구의 명령을 실행하고 새 세션을 시작하세요.
+
+**Codex**
+
+```powershell
+codex plugin marketplace add https://github.com/shc6260/CommitMineSweeper.git
+codex plugin add commitminesweeper@shc6260-tools
+```
+
+**Claude Code**
+
+```powershell
+claude plugin marketplace add https://github.com/shc6260/CommitMineSweeper.git
+claude plugin install commitminesweeper@shc6260-tools
+```
+
+설치 후 “현재 폴더의 변경을 리뷰하고 CommitMineSweeper로 열어줘”라고 요청하면 됩니다. 자세한 사용법은 [플러그인 안내](plugins/commitminesweeper/README.md)를 확인하세요.
 
 ![변경 파일 목록과 배송비 계산 코드, 변경 줄의 문제 지적 및 파일별 리뷰 트리](docs/screenshots/review.png)
 
